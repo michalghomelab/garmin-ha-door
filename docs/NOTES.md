@@ -5,8 +5,10 @@ Running log of what we decided and found. Newest status at the top of each secti
 ## Status (2026-12-26)
 
 - Design doc approved by the owner (2026-12-26): `docs/superpowers/specs/2026-12-26-garmin-ha-door-design.md`.
-- Implementation plan written: `docs/superpowers/plans/2026-12-26-garmin-ha-door.md` (11 tasks; tasks 9-10 are
-  the owner's: tests on the real door, beta upload). Waiting for the owner's review + execution choice.
+- Implementation plan: `docs/superpowers/plans/2026-12-26-garmin-ha-door.md` (owner chose inline execution).
+  Tasks 1-8 done 2026-12-26: app builds (release prg + store .iq), 31 unit tests pass in the simulator, both
+  network paths wired (phone `makeWebRequest`, Wi-Fi `startSync2` + `DoorSyncDelegate`). Next: owner's tests
+  on the real door (task 9), private beta (task 10).
 - Checked while planning: house-of-abbey reads the `/api/services` 200 body as a JSON Array (so the empty-list
   check works); settings support `type="password"`; `fillPolygon` max 64 points; `drawArc` with equal angles
   draws a full circle; FR955 launcher icon 40x40, CIQ 5.2.0; the SDK simulator is Linux x86_64 only, its
