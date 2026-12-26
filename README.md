@@ -80,8 +80,8 @@ docker compose run --rm -T ciq tools/icons.sh           # re-render icons from a
 ```
 
 The simulator needs the device fonts (`--include-fonts`, or any text drawing crashes
-it) and delivers screen clicks only as `onSelect`; see `docs/NOTES.md`,
-"Simulator limits".
+it). Clicks on the watch screen reach the app (top half `130,60`, bottom `130,200`
+for `sim-shot.sh`); see `docs/NOTES.md`, "Simulator limits".
 
 ### Dev build on the watch
 

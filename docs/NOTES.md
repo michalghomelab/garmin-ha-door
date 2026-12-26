@@ -102,8 +102,10 @@ A tiny Connect IQ watch app for the owner's Forerunner 955 that opens and locks 
 
 - Needs `GIGACAGE_ENABLED=no`, otherwise it dies showing the device ("rosetta error: could not find free
   space for allocation size 800000001000" from JavaScriptCore).
-- Mouse clicks on the watch screen arrive as `onSelect` only, never `onTap` (menus do get clicks). On the
-  real FR955 both fire (spike). So taps cannot be driven in the simulator.
+- ~~Mouse clicks arrive as `onSelect` only~~ (wrong conclusion, corrected 2026-12-26 evening): a click is
+  offered to `onSelect` first and reaches `onTap` only if `onSelect` returns false. The app's `onSelect`
+  returned true, which hid every tap in the simulator *and on the watch*. With that fixed, xdotool clicks
+  drive the real app: `tools/sim-shot.sh <prg> <png> 130,60` (top) or `130,200` (bottom).
 - `dc.drawText` segfaulted it until the device fonts were downloaded:
   `connect-iq-sdk-manager device download -d fr955 --include-fonts` (fonts land in `~/.Garmin/ConnectIQ/Fonts`).
   Not a Rosetta problem.
@@ -115,9 +117,12 @@ A tiny Connect IQ watch app for the owner's Forerunner 955 that opens and locks 
 ## Watch quirks observed
 
 - 2026-12-26: on the FR955 a tap on the top half also started the Wi-Fi sync, which the spike had bound
-  only to `onSelect` (START). So a screen tap seems to fire `onSelect` too, even when `onTap` returns true.
-  The sync then cancels the phone request. Real app: do not bind separate actions to `onSelect` and `onTap`.
-  (Spike rebuilt touch-only to confirm.)
+  only to `onSelect` (START). So a screen tap fires `onSelect` too. The sync then cancels the phone request.
+  Real app: do not bind separate actions to `onSelect` and `onTap`. (Spike rebuilt touch-only to confirm.)
+- 2026-12-26 evening, first dev build on the watch: taps on the halves did nothing. Cause: a tap goes to
+  `onSelect` **first** and reaches `onTap` only if `onSelect` returns false (the spike never overrode
+  `onSelect`, so the default false let taps through). Fixed: `onSelect` returns false
+  (test `delegateLetsTapsReachOnTap`); confirmed in the simulator with real clicks.
 
 ## Screen design (in progress)
 
@@ -148,6 +153,6 @@ A tiny Connect IQ watch app for the owner's Forerunner 955 that opens and locks 
 - The watch-app only shows up in the activities list, not in the controls/shortcut menu. Look at the app
   type (widget/glance) or a hotkey once the app works.
 - Touch only for now; with gloves in winter the physical buttons might be wanted (they deliberately do
-  nothing today, because a screen tap also fires `onSelect` on the FR955).
+  nothing today, because a screen tap is offered to `onSelect` first on the FR955).
 - The spike (`spike/`, removed 2026-12-26, in git history) proved the phone and Wi-Fi paths; its findings
   are above.

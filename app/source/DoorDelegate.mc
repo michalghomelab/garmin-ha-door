@@ -1,8 +1,9 @@
 import Toybox.Lang;
 import Toybox.WatchUi;
 
-// Touch only. On the FR955 a screen tap also fires onSelect, so no key or
-// behaviour carries an action of its own; BACK exits.
+// Touch only; BACK exits. On the FR955 a screen tap is offered to onSelect
+// first and reaches onTap only if onSelect returns false, so onSelect must not
+// consume it. No key or behaviour carries an action of its own.
 class DoorDelegate extends WatchUi.BehaviorDelegate {
     private var _c as DoorController;
 
@@ -18,7 +19,7 @@ class DoorDelegate extends WatchUi.BehaviorDelegate {
         return true;
     }
 
-    function onSelect() as Boolean { return true; }
+    function onSelect() as Boolean { return false; }
     function onNextPage() as Boolean { return true; }
     function onPreviousPage() as Boolean { return true; }
     function onMenu() as Boolean { return true; }
