@@ -7,7 +7,7 @@ ARG CIQ_CLI_VERSION=0.8.4
 ARG TARGETARCH
 
 RUN apt-get update \
- && apt-get install -y --no-install-recommends ca-certificates curl unzip openssl \
+ && apt-get install -y --no-install-recommends ca-certificates curl unzip openssl librsvg2-bin \
  && rm -rf /var/lib/apt/lists/*
 
 RUN set -eux; \
