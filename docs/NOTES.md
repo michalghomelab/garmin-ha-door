@@ -160,6 +160,10 @@ A tiny Connect IQ watch app for the owner's Forerunner 955 that opens and locks 
   screen said "Otwieram drzwi" while locking although the app passed "Zamykam drzwi": the FR955 seems to
   keep the first message it was given. Fix: one neutral message `Wysyłam przez Wi-Fi`.
 
+- Owner, 22:15: "appka na garmina działa" (dev build on the watch, phone and Wi-Fi paths).
+- Remaining: rest of the Task 9 checklist incl. glance (13-14), Task 10 private beta, token rotation, second
+  BT proxy at the front door (Danalock RSSI about -90 dBm is behind the slow first commands and the 500s).
+
 ## Glance (widgets list), 2026-12-26
 
 - FR955 (CIQ 5.2) has no separate widget type: a watch-app appears in the glance loop when it provides a
