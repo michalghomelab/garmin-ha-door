@@ -78,6 +78,19 @@ A tiny Connect IQ watch app for the owner's Forerunner 955 that opens and locks 
 - Builds: `docker compose run --rm -T ciq tools/build.sh release|test|iq`. Dev build (owner only, contains the
   token): `app/dev.jungle` with `app/local/properties.xml`.
 
+## Simulator limits (Linux simulator under Rosetta, 2026-12-26)
+
+- Needs `GIGACAGE_ENABLED=no`, otherwise it dies showing the device ("rosetta error: could not find free
+  space for allocation size 800000001000" from JavaScriptCore).
+- Mouse clicks on the watch screen arrive as `onSelect` only, never `onTap` (menus do get clicks). On the
+  real FR955 both fire (spike). So taps cannot be driven in the simulator.
+- Any `dc.drawText` segfaults it (the spike, which only draws text, too); text works on the real watch.
+- Running several simulators at once in parallel crashes some of them; run them one after another.
+- What was checked anyway (throwaway builds where `onSelect` replays scripted taps and the stub io answers
+  without network; never committed): main screen matches the mockup pixel for pixel, bubble V1b with the
+  ring starting at 12 o'clock, spinner turning, check after success, cross position after an error. The error
+  label under the cross can only be checked on the watch.
+
 ## Watch quirks observed
 
 - 2026-12-26: on the FR955 a tap on the top half also started the Wi-Fi sync, which the spike had bound

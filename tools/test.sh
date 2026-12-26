@@ -6,6 +6,8 @@ set -u
 cd "$(dirname "$0")/.."
 SDK_BIN=$(ls -d /root/.Garmin/ConnectIQ/Sdks/connectiq-sdk-lin-*/bin | sort | tail -1)
 export PATH="$SDK_BIN:$PATH"
+# Rosetta cannot reserve JavaScriptCore's huge "Gigacage" (simulator crash otherwise).
+export GIGACAGE_ENABLED=no
 mkdir -p bin
 rm -f bin/test.log
 monkeyc -f app/test.jungle -d fr955 -t -w -y /keys/developer_key.der -o bin/test.prg || exit 1

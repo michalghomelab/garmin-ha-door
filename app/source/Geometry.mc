@@ -17,26 +17,26 @@ module Geometry {
     const FILLET_STEPS = 6;
     const ARC_STEPS = 44;   // 7 + 44 + 6 = 57 points, fillPolygon allows 64
 
-    var _top as Array<Array<Number>>? = null;
-    var _bottom as Array<Array<Number>>? = null;
+    var _top as Array<[Number, Number]>? = null;
+    var _bottom as Array<[Number, Number]>? = null;
 
     // Outline of the top or bottom half as integer points (polygon closes by
     // itself along the flat cut). Computed once and cached.
-    function halfPolygon(top as Boolean) as Array<Array<Number>> {
+    function halfPolygon(top as Boolean) as Array<[Number, Number]> {
         if (_top == null) {
             _top = buildTop();
-            var b = [] as Array<Array<Number>>;
+            var b = [] as Array<[Number, Number]>;
             for (var i = 0; i < _top.size(); i++) {
-                b.add([_top[i][0], 2 * C - _top[i][1]]);
+                b.add([_top[i][0], 2 * C - _top[i][1]] as [Number, Number]);
             }
             _bottom = b;
         }
-        return (top ? _top : _bottom) as Array<Array<Number>>;
+        return (top ? _top : _bottom) as Array<[Number, Number]>;
     }
 
     // Screen coordinates, y grows downwards: a point at angle t on a circle is
     // (cx + r cos t, cy + r sin t), so t = -90 deg is 12 o'clock.
-    function buildTop() as Array<Array<Number>> {
+    function buildTop() as Array<[Number, Number]> {
         var r = (C - INSET).toFloat();
         var h = GAP / 2.0;
         var rc = FILLET.toFloat();
@@ -44,7 +44,7 @@ module Geometry {
         var fcy = C - (h + rc);
         // Direction from the centre to the right fillet centre (slightly above 3 o'clock).
         var phi = Math.atan2(fcy - C, dx);
-        var pts = [] as Array<Array<Number>>;
+        var pts = [] as Array<[Number, Number]>;
         // Right fillet: from its touch point on the flat cut (t = 90 deg) to the bezel arc (t = phi).
         addArc(pts, C + dx, fcy, rc, Math.PI / 2, phi, FILLET_STEPS, true);
         // Bezel arc over the top, to the left fillet's touch point.
@@ -54,14 +54,14 @@ module Geometry {
         return pts;
     }
 
-    function addArc(pts as Array<Array<Number>>, cx as Numeric, cy as Numeric, r as Numeric,
+    function addArc(pts as Array<[Number, Number]>, cx as Numeric, cy as Numeric, r as Numeric,
                     t0 as Numeric, t1 as Numeric, steps as Number, withFirst as Boolean) as Void {
         for (var k = withFirst ? 0 : 1; k <= steps; k++) {
             var t = t0 + (t1 - t0) * k / steps;
             pts.add([
                 Math.round(cx + r * Math.cos(t)).toNumber(),
                 Math.round(cy + r * Math.sin(t)).toNumber()
-            ]);
+            ] as [Number, Number]);
         }
     }
 
