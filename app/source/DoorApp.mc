@@ -3,16 +3,22 @@ import Toybox.Communications;
 import Toybox.Lang;
 import Toybox.WatchUi;
 
+// Also loaded by the glance process, hence (:glance). Nothing is built at
+// start-up: the glance must not pull in the controller or touch the network.
+(:glance)
 class DoorApp extends Application.AppBase {
-    private var _controller as DoorController;
-
     function initialize() {
         AppBase.initialize();
-        _controller = new DoorController(new RealIo());
     }
 
     function getInitialView() as [WatchUi.Views] or [WatchUi.Views, WatchUi.InputDelegates] {
-        return [new DoorView(_controller), new DoorDelegate(_controller)];
+        var controller = new DoorController(new RealIo());
+        return [new DoorView(controller), new DoorDelegate(controller)];
+    }
+
+    // The app's row in the glance loop; selecting it opens the main screen.
+    function getGlanceView() as [WatchUi.GlanceView] or [WatchUi.GlanceView, WatchUi.GlanceViewDelegate] or Null {
+        return [new DoorGlanceView()];
     }
 
     // Called by the system when our Wi-Fi sync starts.

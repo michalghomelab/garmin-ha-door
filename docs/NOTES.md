@@ -148,10 +148,34 @@ A tiny Connect IQ watch app for the owner's Forerunner 955 that opens and locks 
 - Proposal (not yet confirmed): try the phone first, fall back to Wi-Fi automatically when the phone is
   not connected / BLE unavailable (-104).
 
+## First tests on the watch (2026-12-26 evening)
+
+- Phone path works for both buttons. Time from the press in HA to the lock having moved: about 4-5 s when
+  the lock was used shortly before; 12.5-14 s for the first command after a pause. Those slow ones end in
+  `500`: `pydanalock-ble` (used by danalock_ble 0.10.0) waits at most 10 s for the lock's result
+  ("Failed to reach the lock over Bluetooth: no result within 10.0s"), HA fails the button press, yet the
+  lock still finishes a few seconds later. Not configurable in the integration. The time is the Bluetooth
+  link HA → proxy → lock, not the watch or the phone (the phone adds about a second).
+- Wi-Fi path works: the command went to the right button (logbook, 22:07, "Zamknij"). But the system sync
+  screen said "Otwieram drzwi" while locking although the app passed "Zamykam drzwi": the FR955 seems to
+  keep the first message it was given. Fix: one neutral message `Wysyłam przez Wi-Fi`.
+
+## Glance (widgets list), 2026-12-26
+
+- FR955 (CIQ 5.2) has no separate widget type: a watch-app appears in the glance loop when it provides a
+  glance (`getGlanceView`), like house-of-abbey's app. Owner's choice: a row with the name and two small
+  padlock discs (plum open, green closed); selecting it opens the main screen.
+- The glance runs in a separate process with 64 KB: `DoorApp` and `DoorGlanceView` are `(:glance)`, the app
+  builds the controller only in `getInitialView`, and every resource the glance uses needs `scope="glance"`
+  (without it: "Could not access symbol 'Rez'", found in the simulator).
+- FR955 glance area: 176x93 content plus the 40x40 launcher icon on its left. The far right of the area lies
+  under the round bezel when the glance is not centred, so the discs follow the name instead of hugging the
+  right edge.
+- The simulator starts a glance-capable app in its glance; a click opens the main screen.
+  `tools/sim-shot.sh` does that click itself.
+
 ## Open
 
-- The watch-app only shows up in the activities list, not in the controls/shortcut menu. Look at the app
-  type (widget/glance) or a hotkey once the app works.
 - Touch only for now; with gloves in winter the physical buttons might be wanted (they deliberately do
   nothing today, because a screen tap is offered to `onSelect` first on the FR955).
 - The spike (`spike/`, removed 2026-12-26, in git history) proved the phone and Wi-Fi paths; its findings

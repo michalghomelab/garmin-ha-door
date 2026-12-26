@@ -60,9 +60,11 @@ class RealIo {
     // Stores the command for DoorSyncDelegate and asks the watch to bring up
     // its own Wi-Fi. The system exits the app, shows its sync screen with our
     // message, and the app picks the result up from Storage when shown again.
+    // One neutral message: the FR955 kept showing the first message it was
+    // given ("Otwieram drzwi" while locking), so it must not name the action.
     function startWifi(action as Symbol, seq as Number) as Void {
         Handoff.putCommand(action, seq, Handoff.clock());
-        var msg = WatchUi.loadResource(action == :open ? Rez.Strings.SyncOpen : Rez.Strings.SyncLock) as String;
+        var msg = WatchUi.loadResource(Rez.Strings.SyncMessage) as String;
         if (Communications has :startSync2) {
             Communications.startSync2({:message => msg});
         } else {

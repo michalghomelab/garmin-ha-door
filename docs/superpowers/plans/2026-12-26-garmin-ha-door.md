@@ -262,8 +262,8 @@ tools/sim-shot.sh                    run a prg in the simulator, screenshot
   2. Top tap → bubble; tap outside → back, nothing sent.
   3. Top tap, wait 5 s → bubble disappears, nothing sent.
   4. Open via phone → door unlocks, check.
-  5. Phone Bluetooth off: lock → sync screen `Zamykam drzwi` → check.
-  6. Phone Bluetooth off: open → sync screen `Otwieram drzwi` → door unlocks, check.
+  5. Phone Bluetooth off: lock → sync screen `Wysyłam przez Wi-Fi` → check.
+  6. Phone Bluetooth off: open → sync screen `Wysyłam przez Wi-Fi` → door unlocks, check.
   7. Optional error check: rebuild with a wrong token → cross + `401`; restore.
   8. Look: compare with the mockups (colours, outlines, ring, icons).
   9. Double tap on the open icon → the bubble stays, nothing is sent.
@@ -272,6 +272,9 @@ tools/sim-shot.sh                    run a prg in the simulator, screenshot
   11. Phone Bluetooth off and away from any known Wi-Fi: lock → does the sync screen fail and the app show
       `-1003`, or does the spinner wait for `t/o` (60 s)?
   12. A phone notification arriving during a send: the result must still be visible for ~3 s afterwards.
+  13. Glance: add `Drzwi` to the widgets list (DOWN from the watch face, edit the list at its end); the row
+      shows the name and two padlocks; selecting it opens the main screen; BACK returns to the list.
+  14. Wi-Fi path started from the glance-opened app: after the sync screen the result is shown.
 - [ ] **Step 4:** Fixes from the checklist go through the normal TDD loop; record results in `docs/NOTES.md`; **commit** `docs: acceptance results`.
 
 ### Task 10: Private beta release (STOP: owner's store account)

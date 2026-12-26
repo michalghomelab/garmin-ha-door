@@ -4,12 +4,15 @@ A tiny Connect IQ watch app for the Garmin Forerunner 955 that opens and locks t
 front door through Home Assistant, over the phone or, without it, over the watch's
 own Wi-Fi.
 
-| Main screen | Confirm opening | Sending | Done | Error |
-|---|---|---|---|---|
-| ![](docs/screenshots/main.png) | ![](docs/screenshots/confirm.png) | ![](docs/screenshots/sending.png) | ![](docs/screenshots/done.png) | ![](docs/screenshots/error.png) |
+| Glance | Main screen | Confirm opening | Sending | Done | Error |
+|---|---|---|---|---|---|
+| ![](docs/screenshots/glance.png) | ![](docs/screenshots/main.png) | ![](docs/screenshots/confirm.png) | ![](docs/screenshots/sending.png) | ![](docs/screenshots/done.png) | ![](docs/screenshots/error.png) |
 
 ## How it works
 
+- It lives in the glance loop (the widgets list under DOWN on the watch face) as
+  a row with its name and the two padlocks; selecting the row opens the main
+  screen. It is also in the apps list.
 - Top half opens, bottom half locks. Opening asks for confirmation: tap the disc
   within 5 seconds (taps in its first half second are ignored, so a double tap
   cannot open); a tap anywhere else, or the countdown running out, cancels.
@@ -19,8 +22,8 @@ own Wi-Fi.
   when Home Assistant answers 200 with the list of changed states, which happens
   after the button's press action (here: the lock command) has finished.
 - The phone (Bluetooth, Garmin Connect) is used when connected. Otherwise the app
-  starts a Connect IQ "sync", the watch brings up its own Wi-Fi and sends the same
-  request; since the system restarts the app for that, the command and its
+  starts a Connect IQ "sync" (system screen `Wysyłam przez Wi-Fi`), the watch
+  brings up its own Wi-Fi and sends the same request; since the system restarts the app for that, the command and its
   result are handed over through the app's storage. If the phone path fails
   because Bluetooth is unavailable, the Wi-Fi path is tried once. After a timeout only the lock command is retried over
   Wi-Fi; opening is never sent twice.
@@ -28,7 +31,10 @@ own Wi-Fi.
   (e.g. `401`), a Connect IQ error (e.g. `-104` no phone connection, `-1003` sync
   cancelled), `cfg` (settings missing, or the URL is not `https://`), `?` (HA
   answered 200 but nothing changed, e.g. a wrong entity id) or `t/o` (no answer
-  within 60 s per attempt; the Wi-Fi fallback gets its own 60 s).
+  within 60 s per attempt; the Wi-Fi fallback gets its own 60 s). A `500` means
+  Home Assistant ran the button and the lock command failed; with the Danalock
+  this happens when the lock does not confirm within its integration's 10 s
+  (it may still finish moving).
 - The app never shows the lock's state: it only sends commands.
 
 Design and decisions: `docs/superpowers/specs/2026-12-26-garmin-ha-door-design.md`,

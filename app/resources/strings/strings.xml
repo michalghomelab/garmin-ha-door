@@ -1,7 +1,6 @@
 <strings>
-  <string id="AppName">Drzwi</string>
-  <string id="SyncOpen">Otwieram drzwi</string>
-  <string id="SyncLock">Zamykam drzwi</string>
+  <string id="AppName" scope="glance">Drzwi</string>
+  <string id="SyncMessage">Wysyłam przez Wi-Fi</string>
   <string id="SyncNothing">Brak polecenia</string>
   <string id="SettingUrl">Adres Home Assistanta</string>
   <string id="SettingToken">Token</string>

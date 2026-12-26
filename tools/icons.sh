@@ -32,3 +32,15 @@ icon x         52 "$GREEN" 2.5 x_green.png
 printf '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 40 40"><circle cx="20" cy="20" r="20" fill="%s"/><g transform="translate(7 7) scale(1.0833)" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">%s</g></svg>' \
   "$PLUM" "$(inner lock-open)" \
   | rsvg-convert -w 40 -h 40 -o "$OUT/launcher.png"
+
+# Glance row: small discs like the two halves, white padlock, pre-composited on
+# the black glance background.
+# disc <icon> <size> <colour> <out.png>
+disc() {
+  printf '<svg xmlns="http://www.w3.org/2000/svg" width="%s" height="%s" viewBox="0 0 40 40"><rect width="40" height="40" fill="#000000"/><circle cx="20" cy="20" r="20" fill="%s"/><g transform="translate(7 7) scale(1.0833)" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">%s</g></svg>' \
+    "$2" "$2" "$3" "$(inner "$1")" \
+    | rsvg-convert -w "$2" -h "$2" -o "$OUT/$4"
+}
+
+disc lock-open 34 "$PLUM"  glance_open.png
+disc lock      34 "$GREEN" glance_lock.png
