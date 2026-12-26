@@ -1,0 +1,117 @@
+# garmin-ha-door
+
+A tiny Connect IQ watch app for the Garmin Forerunner 955 that opens and locks the
+front door through Home Assistant, over the phone or, without it, over the watch's
+own Wi-Fi.
+
+| Main screen | Confirm opening | Sending | Done | Error |
+|---|---|---|---|---|
+| ![](docs/screenshots/main.png) | ![](docs/screenshots/confirm.png) | ![](docs/screenshots/sending.png) | ![](docs/screenshots/done.png) | ![](docs/screenshots/error.png) |
+
+## How it works
+
+- Top half opens, bottom half locks. Opening asks for confirmation: tap the disc
+  within 5 seconds; a tap anywhere else, or the countdown running out, cancels.
+  Locking is one tap. Touch only; BACK exits.
+- A command is `POST {url}/api/services/button/press` with
+  `{"entity_id": "<button>"}` and the configured token. It counts as done only
+  when Home Assistant answers 200 with the list of changed states, which happens
+  after the button's press action (here: the lock command) has finished.
+- The phone (Bluetooth, Garmin Connect) is used when connected. Otherwise the app
+  starts a Connect IQ "sync", the watch brings up its own Wi-Fi and sends the same
+  request. If the phone path fails because Bluetooth is unavailable, the Wi-Fi
+  path is tried once. After a timeout only the lock command is retried over
+  Wi-Fi; opening is never sent twice.
+- Result: a check and a short vibration, or a cross with a code: an HTTP status
+  (e.g. `401`), a Connect IQ error (e.g. `-104` no phone connection, `-1003` sync
+  cancelled), `cfg` (settings missing, or the URL is not `https://`), `?` (HA
+  answered 200 but nothing changed, e.g. a wrong entity id) or `t/o` (no answer
+  within 60 s).
+- The app never shows the lock's state: it only sends commands.
+
+Design and decisions: `docs/superpowers/specs/2026-12-26-garmin-ha-door-design.md`,
+working log: `docs/NOTES.md`, mockups: `docs/mockups/`.
+
+## Home Assistant side
+
+- Two template buttons, one pressing `lock.unlock` and one pressing `lock.lock`
+  on the lock entity. Keep them out of Assist.
+- A dedicated non-admin user with a long-lived access token for the watch. Home
+  Assistant has no per-entity permissions, so the token can control anything a
+  non-admin user can; it can be revoked on its own.
+
+## Settings (Garmin Connect)
+
+Home Assistant URL (e.g. `https://homeassistant.example`; a trailing `/` or `/api`
+is fine), the token, the button entity for opening and the one for locking.
+Values are trimmed, so a pasted trailing space does no harm.
+
+## Development
+
+Everything runs in Docker (OrbStack on Apple silicon); nothing Java or SDK
+related is installed on the host.
+
+- `ciq` image (`Dockerfile`): JDK, [connect-iq-sdk-manager-cli][cli], `rsvg-convert`.
+- `sim` image (`docker/sim.Dockerfile`): the SDK's Linux simulator, linux/amd64
+  under Rosetta, with Xvfb.
+- The SDK, device files and the Garmin login live in `~/.Garmin` (bind mounted).
+  The developer key lives in `~/.config/garmin-ha-door/developer_key.der`; keep
+  it, the store rejects updates signed with another key.
+
+One-time setup: log in natively on the host (the OAuth callback listens on
+localhost, which a container cannot receive), without `GARMIN_USERNAME` or
+`GARMIN_PASSWORD` set, then pick the SDK and device in the container:
+
+```sh
+connect-iq-sdk-manager login
+docker compose run --rm ciq connect-iq-sdk-manager sdk set 9.3.1
+docker compose run --rm ciq connect-iq-sdk-manager device download -d fr955 --include-fonts
+```
+
+Everyday commands:
+
+```sh
+docker compose run --rm -T ciq tools/build.sh release   # bin/garmin-ha-door.prg (empty settings)
+docker compose run --rm -T sim tools/test.sh            # unit tests in the simulator
+docker compose run --rm -T sim tools/sim-shot.sh bin/garmin-ha-door.prg bin/main.png
+docker compose run --rm -T ciq tools/icons.sh           # re-render icons from assets/icons
+```
+
+The simulator needs the device fonts (`--include-fonts`, or any text drawing crashes
+it) and delivers screen clicks only as `onSelect`; see `docs/NOTES.md`,
+"Simulator limits".
+
+### Dev build on the watch
+
+A sideloaded app has no phone settings, so a dev build bakes them in:
+
+```sh
+mkdir -p app/local && cp app/resources-release/properties.xml app/local/
+# fill in the four values in app/local/properties.xml
+docker compose run --rm -T ciq monkeyc -f app/dev.jungle -d fr955 -w \
+  -y /keys/developer_key.der -o bin/garmin-ha-door-dev.prg
+```
+
+Copy `bin/garmin-ha-door-dev.prg` to `GARMIN/APPS` on the watch (MTP).
+`app/local/` and the dev prg contain the token: they are gitignored, never share
+them, and never run the dev build in the simulator (its taps would act on the
+real door).
+
+## Release as a private beta
+
+```sh
+docker compose run --rm -T ciq tools/build.sh iq        # bin/garmin-ha-door.iq
+```
+
+Upload the `.iq` in the Connect IQ developer dashboard as a beta app. Beta apps
+are visible only to the developer's account and their settings can be edited in
+Garmin Connect.
+
+## Credits
+
+- Icons: [Lucide](https://lucide.dev) (ISC, see `assets/icons/LICENSE`).
+- The Wi-Fi path follows the approach of
+  [house-of-abbey/GarminHomeAssistant](https://github.com/house-of-abbey/GarminHomeAssistant)
+  (MIT): `Communications.startSync2` plus a `SyncDelegate` that makes the request.
+
+[cli]: https://github.com/lindell/connect-iq-sdk-manager-cli

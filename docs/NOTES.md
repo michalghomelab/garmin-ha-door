@@ -80,18 +80,19 @@ A tiny Connect IQ watch app for the owner's Forerunner 955 that opens and locks 
 - Builds: `docker compose run --rm -T ciq tools/build.sh release|test|iq`. Dev build (owner only, contains the
   token): `app/dev.jungle` with `app/local/properties.xml`.
 
-## Simulator limits (Linux simulator under Rosetta, 2026-12-26)
+## Simulator limits (Linux simulator in Docker, 2026-12-26)
 
 - Needs `GIGACAGE_ENABLED=no`, otherwise it dies showing the device ("rosetta error: could not find free
   space for allocation size 800000001000" from JavaScriptCore).
 - Mouse clicks on the watch screen arrive as `onSelect` only, never `onTap` (menus do get clicks). On the
   real FR955 both fire (spike). So taps cannot be driven in the simulator.
-- Any `dc.drawText` segfaults it (the spike, which only draws text, too); text works on the real watch.
+- `dc.drawText` segfaulted it until the device fonts were downloaded:
+  `connect-iq-sdk-manager device download -d fr955 --include-fonts` (fonts land in `~/.Garmin/ConnectIQ/Fonts`).
+  Not a Rosetta problem.
 - Running several simulators at once in parallel crashes some of them; run them one after another.
 - What was checked anyway (throwaway builds where `onSelect` replays scripted taps and the stub io answers
   without network; never committed): main screen matches the mockup pixel for pixel, bubble V1b with the
-  ring starting at 12 o'clock, spinner turning, check after success, cross position after an error. The error
-  label under the cross can only be checked on the watch.
+  ring starting at 12 o'clock, spinner turning, check after success, cross + code after an error (both halves).
 
 ## Watch quirks observed
 
@@ -124,7 +125,11 @@ A tiny Connect IQ watch app for the owner's Forerunner 955 that opens and locks 
 - Proposal (not yet confirmed): try the phone first, fall back to Wi-Fi automatically when the phone is
   not connected / BLE unavailable (-104).
 
-## Later
+## Open
 
-- The sideloaded watch-app only shows up in the activities list, not in the controls/shortcut menu.
-  Look at app type (widget/glance) or a hotkey once the app works.
+- The watch-app only shows up in the activities list, not in the controls/shortcut menu. Look at the app
+  type (widget/glance) or a hotkey once the app works.
+- Touch only for now; with gloves in winter the physical buttons might be wanted (they deliberately do
+  nothing today, because a screen tap also fires `onSelect` on the FR955).
+- The spike (`spike/`, removed 2026-12-26, in git history) proved the phone and Wi-Fi paths; its findings
+  are above.
