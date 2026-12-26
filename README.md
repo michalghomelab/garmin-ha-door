@@ -11,7 +11,8 @@ own Wi-Fi.
 ## How it works
 
 - Top half opens, bottom half locks. Opening asks for confirmation: tap the disc
-  within 5 seconds; a tap anywhere else, or the countdown running out, cancels.
+  within 5 seconds (taps in its first half second are ignored, so a double tap
+  cannot open); a tap anywhere else, or the countdown running out, cancels.
   Locking is one tap. Touch only; BACK exits.
 - A command is `POST {url}/api/services/button/press` with
   `{"entity_id": "<button>"}` and the configured token. It counts as done only
@@ -19,14 +20,15 @@ own Wi-Fi.
   after the button's press action (here: the lock command) has finished.
 - The phone (Bluetooth, Garmin Connect) is used when connected. Otherwise the app
   starts a Connect IQ "sync", the watch brings up its own Wi-Fi and sends the same
-  request. If the phone path fails because Bluetooth is unavailable, the Wi-Fi
-  path is tried once. After a timeout only the lock command is retried over
+  request; since the system restarts the app for that, the command and its
+  result are handed over through the app's storage. If the phone path fails
+  because Bluetooth is unavailable, the Wi-Fi path is tried once. After a timeout only the lock command is retried over
   Wi-Fi; opening is never sent twice.
 - Result: a check and a short vibration, or a cross with a code: an HTTP status
   (e.g. `401`), a Connect IQ error (e.g. `-104` no phone connection, `-1003` sync
   cancelled), `cfg` (settings missing, or the URL is not `https://`), `?` (HA
   answered 200 but nothing changed, e.g. a wrong entity id) or `t/o` (no answer
-  within 60 s).
+  within 60 s per attempt; the Wi-Fi fallback gets its own 60 s).
 - The app never shows the lock's state: it only sends commands.
 
 Design and decisions: `docs/superpowers/specs/2026-12-26-garmin-ha-door-design.md`,

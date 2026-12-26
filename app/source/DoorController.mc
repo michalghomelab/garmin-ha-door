@@ -3,12 +3,17 @@ import Toybox.Lang;
 // The app's state machine. It reaches the outside world only through `io`
 // (RealIo on the watch, FakeIo in tests):
 //   now() as Number, phoneConnected() as Boolean, readSettings() as Dictionary,
-//   sendPhone(action, cfg, done), startWifi(action, cfg, done), vibrateOk()
-// where done is this controller's onDone.
+//   sendPhone(action, cfg, seq, done)  done.invoke(seq, code, data) = onDone
+//   startWifi(action, seq), cancelWifi(), takeWifiResult() as Dictionary?
+//     (result: {"action" => "open"|"lock", "seq", "ok", "label"})
+//   vibrateOk()
 //
 // States: :idle, :confirm (bubble shown), :sending, :result.
+// Every attempt gets a new sequence number; an answer carrying another number
+// belongs to an older attempt and is ignored.
 class DoorController {
     const CONFIRM_MS = 5000;
+    const MIN_CONFIRM_MS = 500;   // a disc tap sooner than this is a bounce or double tap
     const RESULT_MS = 3000;
     const WATCHDOG_MS = 60000;
 
@@ -16,7 +21,7 @@ class DoorController {
     private var _state as Symbol = :idle;
     private var _action as Symbol? = null;
     private var _path as Symbol? = null;
-    private var _cfg as Dictionary? = null;
+    private var _seq as Number = 0;
     private var _ok as Boolean = false;
     private var _label as String = "";
     // When the current state began; for :sending, when the current attempt began.
@@ -42,13 +47,29 @@ class DoorController {
         return f < 0.0 ? 0.0 : (f > 1.0 ? 1.0 : f);
     }
 
+    // The view became visible again (app start, back from the sync screen,
+    // a notification or menu closed).
+    function onShown() as Void {
+        if (_state == :confirm) {
+            enter(:idle);              // never accept a tap on a bubble shown long ago
+        } else if (_state == :result) {
+            _since = _io.now();        // the result gets its full time on screen
+        }
+        pollWifi();
+    }
+
     function onTap(x as Number, y as Number) as Void {
         if (_state == :sending) {
             return;    // one command at a time
         }
         if (_state == :confirm) {
-            if (Geometry.inDisc(x, y)) {
-                send(:open);
+            var age = _io.now() - _since;
+            if (age >= CONFIRM_MS) {
+                enter(:idle);
+            } else if (Geometry.inDisc(x, y)) {
+                if (age >= MIN_CONFIRM_MS) {
+                    send(:open);
+                }
             } else {
                 enter(:idle);
             }
@@ -63,34 +84,57 @@ class DoorController {
     }
 
     function onTick() as Void {
+        if (_state == :sending && _path == :wifi) {
+            pollWifi();
+        }
         var elapsed = _io.now() - _since;
         if (_state == :confirm && elapsed >= CONFIRM_MS) {
             enter(:idle);
         } else if (_state == :result && elapsed >= RESULT_MS) {
             enter(:idle);
         } else if (_state == :sending && elapsed >= WATCHDOG_MS) {
+            if (_path == :wifi) {
+                _io.cancelWifi();      // a sync that starts later must not send it
+            }
             showResult(false, "t/o");
         }
     }
 
-    // Answer to the request in flight (phone or Wi-Fi).
-    function onDone(code as Number, data as Object?) as Void {
-        if (_state != :sending) {
-            return;    // e.g. a late answer after the watchdog
+    // Answer to a phone request.
+    function onDone(seq as Number, code as Number, data as Object?) as Void {
+        if (seq != _seq || _state != :sending || _path != :phone) {
+            return;    // an older attempt, or a late answer after the watchdog
         }
         var r = Outcome.classify(code, data);
         if (r[:ok] as Boolean) {
-            showResult(true, "");
-            _io.vibrateOk();
-            return;
-        }
-        if (_path == :phone && Outcome.afterPhoneFailure(_action as Symbol, code) == :wifi) {
+            finish(true, "");
+        } else if (Outcome.afterPhoneFailure(_action as Symbol, code) == :wifi) {
             _path = :wifi;
+            _seq++;
             _since = _io.now();
-            _io.startWifi(_action, _cfg, method(:onDone));
+            _io.startWifi(_action, _seq);
+        } else {
+            finish(false, r[:label] as String);
+        }
+    }
+
+    // A result stored by the Wi-Fi sync. While idle it can only come from a
+    // sync that relaunched the app, so it is shown for the action it names.
+    private function pollWifi() as Void {
+        var r = _io.takeWifiResult() as Dictionary?;
+        if (r == null) {
             return;
         }
-        showResult(false, r[:label] as String);
+        if (_state == :sending && _path == :wifi) {
+            if ((r["seq"] as Number) != _seq) {
+                return;
+            }
+        } else if (_state == :idle) {
+            _action = "open".equals(r["action"]) ? :open : :lock;
+        } else {
+            return;
+        }
+        finish(r["ok"] as Boolean, r["label"] as String);
     }
 
     private function send(action as Symbol) as Void {
@@ -101,13 +145,20 @@ class DoorController {
             showResult(false, err);
             return;
         }
-        _cfg = cfg;
+        _seq++;
         _path = Outcome.firstPath(_io.phoneConnected());
         enter(:sending);
         if (_path == :phone) {
-            _io.sendPhone(action, cfg, method(:onDone));
+            _io.sendPhone(action, cfg, _seq, method(:onDone));
         } else {
-            _io.startWifi(action, cfg, method(:onDone));
+            _io.startWifi(action, _seq);
+        }
+    }
+
+    private function finish(ok as Boolean, label as String) as Void {
+        showResult(ok, label);
+        if (ok) {
+            _io.vibrateOk();
         }
     }
 

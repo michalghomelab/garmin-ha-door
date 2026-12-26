@@ -34,6 +34,7 @@ class DoorView extends WatchUi.View {
     }
 
     function onShow() as Void {
+        _c.onShown();
         syncTimer();
     }
 

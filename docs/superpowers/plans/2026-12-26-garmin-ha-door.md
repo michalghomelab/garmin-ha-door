@@ -266,6 +266,12 @@ tools/sim-shot.sh                    run a prg in the simulator, screenshot
   6. Phone Bluetooth off: open → sync screen `Otwieram drzwi` → door unlocks, check.
   7. Optional error check: rebuild with a wrong token → cross + `401`; restore.
   8. Look: compare with the mockups (colours, outlines, ring, icons).
+  9. Double tap on the open icon → the bubble stays, nothing is sent.
+  10. Wi-Fi path (5, 6): after the system sync screen the app shows ✓ or ✗ in the right half (the result comes
+      back through storage after the system restarts the app). Note what happens if it does not.
+  11. Phone Bluetooth off and away from any known Wi-Fi: lock → does the sync screen fail and the app show
+      `-1003`, or does the spinner wait for `t/o` (60 s)?
+  12. A phone notification arriving during a send: the result must still be visible for ~3 s afterwards.
 - [ ] **Step 4:** Fixes from the checklist go through the normal TDD loop; record results in `docs/NOTES.md`; **commit** `docs: acceptance results`.
 
 ### Task 10: Private beta release (STOP: owner's store account)

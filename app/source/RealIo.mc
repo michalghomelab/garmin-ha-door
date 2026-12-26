@@ -6,19 +6,19 @@ import Toybox.WatchUi;
 
 // The one Home Assistant request, shared by the phone and Wi-Fi paths.
 module Net {
-    // Command waiting for the Wi-Fi sync: {:action, :cfg, :done}. The sync
-    // delegate runs in the same app process (house-of-abbey relies on this too).
-    var pendingSync as Dictionary? = null;
-
-    function post(action as Symbol, cfg as Dictionary, callback as Method) as Void {
+    function post(action as Symbol, cfg as Dictionary, context as Dictionary?, callback as Method) as Void {
+        var options = {
+            :method => Communications.HTTP_REQUEST_METHOD_POST,
+            :headers => Command.headers(cfg[:token] as String),
+            :responseType => Communications.HTTP_RESPONSE_CONTENT_TYPE_JSON
+        };
+        if (context != null) {
+            options[:context] = context;
+        }
         Communications.makeWebRequest(
             Command.serviceUrl(cfg[:url] as String),
             Command.body(Command.entityFor(action, cfg)),
-            {
-                :method => Communications.HTTP_REQUEST_METHOD_POST,
-                :headers => Command.headers(cfg[:token] as String),
-                :responseType => Communications.HTTP_RESPONSE_CONTENT_TYPE_JSON
-            },
+            options,
             callback
         );
     }
@@ -26,8 +26,6 @@ module Net {
 
 // The controller's io on the watch.
 class RealIo {
-    private var _done as Method? = null;
-
     function initialize() {}
 
     function now() as Number {
@@ -48,28 +46,35 @@ class RealIo {
         }
     }
 
-    function sendPhone(action as Symbol, cfg as Dictionary, done as Method) as Void {
-        _done = done;
-        Net.post(action, cfg, method(:onPhoneResponse));
+    // Each request carries its own sequence number and callback in its
+    // context, so a late answer can never be taken for a newer command's.
+    function sendPhone(action as Symbol, cfg as Dictionary, seq as Number, done as Method) as Void {
+        Net.post(action, cfg, {:seq => seq, :done => done}, method(:onPhoneResponse));
     }
 
-    function onPhoneResponse(code as Number, data as Dictionary or String or Null) as Void {
-        var done = _done;
-        _done = null;
-        if (done != null) {
-            done.invoke(code, data);
-        }
+    function onPhoneResponse(code as Number, data as Dictionary or String or Null, context as Object) as Void {
+        var c = context as Dictionary;
+        (c[:done] as Method).invoke(c[:seq], code, data);
     }
 
-    // Hands the command to DoorSyncDelegate and asks the watch to bring up its
-    // own Wi-Fi; the system shows its sync screen with our message meanwhile.
-    function startWifi(action as Symbol, cfg as Dictionary, done as Method) as Void {
-        Net.pendingSync = {:action => action, :cfg => cfg, :done => done};
+    // Stores the command for DoorSyncDelegate and asks the watch to bring up
+    // its own Wi-Fi. The system exits the app, shows its sync screen with our
+    // message, and the app picks the result up from Storage when shown again.
+    function startWifi(action as Symbol, seq as Number) as Void {
+        Handoff.putCommand(action, seq, Handoff.clock());
         var msg = WatchUi.loadResource(action == :open ? Rez.Strings.SyncOpen : Rez.Strings.SyncLock) as String;
         if (Communications has :startSync2) {
             Communications.startSync2({:message => msg});
         } else {
             Communications.startSync();
         }
+    }
+
+    function cancelWifi() as Void {
+        Handoff.dropCommand();
+    }
+
+    function takeWifiResult() as Dictionary? {
+        return Handoff.takeResult(Handoff.clock());
     }
 }

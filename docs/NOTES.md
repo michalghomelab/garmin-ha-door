@@ -80,6 +80,24 @@ A tiny Connect IQ watch app for the owner's Forerunner 955 that opens and locks 
 - Builds: `docker compose run --rm -T ciq tools/build.sh release|test|iq`. Dev build (owner only, contains the
   token): `app/dev.jungle` with `app/local/properties.xml`.
 
+## Behaviour decisions made during implementation (2026-12-26)
+
+- Watchdog: 60 s **per attempt**. When the phone path falls back to Wi-Fi the clock restarts, so the worst case
+  before `t/o` is about 2 minutes (a slow phone timeout plus a Wi-Fi sync that never answers).
+- Final review fixes (fresh reviewer, 2026-12-26):
+  - A tap on the confirmation disc counts only 0.5 s after the bubble appeared (a double tap or a bounce on the
+    open icon used to land on the disc and open the door at once). A bubble older than 5 s never accepts a tap,
+    and the bubble is dropped whenever the app comes back to the screen.
+  - Every attempt has a sequence number; an answer with another number belongs to an older attempt and is
+    ignored (no stale answer can be credited to a newer command or trigger a second open).
+  - A result gets its full 3 s on screen again when the app comes back (after the sync screen or a notification).
+  - Wi-Fi hand-off through `Application.Storage` (module `Handoff`), because Connect IQ docs say `startSync2`
+    "exits the AppBase and launches it in sync mode", so memory does not survive. The command (action, seq,
+    time; no token) is taken at most once and never sent later than 60 s; `isSyncNeeded` is true only while one
+    is pending; the watchdog drops it. The result (action, seq, ok, label, time) is shown when the app is shown
+    again, for up to 2 minutes, also by a freshly relaunched app. A sync stopped by the system reports `-1003`;
+    a sync with nothing to send shows "Brak polecenia".
+
 ## Simulator limits (Linux simulator in Docker, 2026-12-26)
 
 - Needs `GIGACAGE_ENABLED=no`, otherwise it dies showing the device ("rosetta error: could not find free
