@@ -72,7 +72,11 @@ A tiny Connect IQ watch app for the owner's Forerunner 955 that opens and locks 
   (those force the password flow, which fails with 2FA). Token lands in `~/.Garmin/ConnectIQ/token.json`,
   shared with the container by a bind mount.
 - Sideload: copy .prg to `GARMIN/APPS` with an MTP browser.
-- Simulator in Docker not tried yet (Linux simulator is x86_64; Mac is arm64).
+- Simulator works in Docker (2026-12-26): image `garmin-ha-door-sim` (`docker/sim.Dockerfile`, linux/amd64 under
+  Rosetta in OrbStack, Xvfb). Unit tests: `docker compose run --rm -T sim tools/test.sh` (~15 s, exit 0 only when
+  all pass; a failing `T.same` shows up as ERROR with a stack trace).
+- Builds: `docker compose run --rm -T ciq tools/build.sh release|test|iq`. Dev build (owner only, contains the
+  token): `app/dev.jungle` with `app/local/properties.xml`.
 
 ## Watch quirks observed
 

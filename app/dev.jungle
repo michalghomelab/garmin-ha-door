@@ -1,0 +1,5 @@
+# Owner's sideloaded dev build: property defaults come from app/local/properties.xml
+# (gitignored; contains the HA token). Never run this build in the simulator.
+project.manifest = manifest.xml
+base.sourcePath = source
+base.resourcePath = resources;local

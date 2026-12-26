@@ -13,5 +13,17 @@ services:
       # Developer signing key lives outside the repo
       - ${HOME}/.config/garmin-ha-door:/keys
 
+  sim:
+    build:
+      context: .
+      dockerfile: docker/sim.Dockerfile
+    platform: linux/amd64
+    image: garmin-ha-door-sim
+    working_dir: /work
+    volumes:
+      - .:/work
+      - ${HOME}/.Garmin:/root/.Garmin
+      - ${HOME}/.config/garmin-ha-door:/keys
+
 volumes:
   ciq-sdk:

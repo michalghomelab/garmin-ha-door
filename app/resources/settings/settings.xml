@@ -1,0 +1,14 @@
+<settings>
+  <setting propertyKey="@Properties.ha_url" title="@Strings.SettingUrl" prompt="https://…">
+    <settingConfig type="alphaNumeric" required="true"/>
+  </setting>
+  <setting propertyKey="@Properties.ha_token" title="@Strings.SettingToken">
+    <settingConfig type="password" required="true"/>
+  </setting>
+  <setting propertyKey="@Properties.open_entity" title="@Strings.SettingOpen" prompt="button.…">
+    <settingConfig type="alphaNumeric" required="true"/>
+  </setting>
+  <setting propertyKey="@Properties.lock_entity" title="@Strings.SettingLock" prompt="button.…">
+    <settingConfig type="alphaNumeric" required="true"/>
+  </setting>
+</settings>

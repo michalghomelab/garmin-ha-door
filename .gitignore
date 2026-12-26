@@ -8,3 +8,4 @@ bin/
 .DS_Store
 app/local/
 bin/test.log
+bin/simulator.log

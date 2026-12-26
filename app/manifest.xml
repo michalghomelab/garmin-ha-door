@@ -1,0 +1,15 @@
+<?xml version="1.0"?>
+<iq:manifest version="3" xmlns:iq="http://www.garmin.com/xml/connectiq">
+  <iq:application id="857f720a-89ba-442c-be8c-662104f0f269" type="watch-app" name="@Strings.AppName" entry="DoorApp" launcherIcon="@Drawables.LauncherIcon" minApiLevel="3.0.0" version="1.0.0">
+    <iq:products>
+      <iq:product id="fr955"/>
+    </iq:products>
+    <iq:permissions>
+      <iq:uses-permission id="Communications"/>
+    </iq:permissions>
+    <iq:languages>
+      <iq:language>pol</iq:language>
+    </iq:languages>
+    <iq:barrels/>
+  </iq:application>
+</iq:manifest>

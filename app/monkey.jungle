@@ -1,0 +1,4 @@
+# Release / private beta build: settings ship empty and are filled in Garmin Connect.
+project.manifest = manifest.xml
+base.sourcePath = source
+base.resourcePath = resources;resources-release

@@ -1,0 +1,4 @@
+# Unit test build (monkeyc -t): app sources + tests, empty release settings.
+project.manifest = manifest.xml
+base.sourcePath = source;test
+base.resourcePath = resources;resources-release

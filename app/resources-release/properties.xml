@@ -1,0 +1,8 @@
+<!-- Release defaults: empty. For a dev build copy this file to app/local/properties.xml
+     and fill in the values there (that folder is gitignored). -->
+<properties>
+  <property id="ha_url" type="string"></property>
+  <property id="ha_token" type="string"></property>
+  <property id="open_entity" type="string"></property>
+  <property id="lock_entity" type="string"></property>
+</properties>
