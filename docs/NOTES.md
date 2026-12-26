@@ -1,0 +1,111 @@
+# garmin-ha-door: working notes
+
+Running log of what we decided and found. Newest status at the top of each section.
+
+## Status (2026-12-26)
+
+- Design doc approved by the owner (2026-12-26): `docs/superpowers/specs/2026-12-26-garmin-ha-door-design.md`.
+- Implementation plan written: `docs/superpowers/plans/2026-12-26-garmin-ha-door.md` (11 tasks; tasks 9-10 are
+  the owner's: tests on the real door, beta upload). Waiting for the owner's review + execution choice.
+- Checked while planning: house-of-abbey reads the `/api/services` 200 body as a JSON Array (so the empty-list
+  check works); settings support `type="password"`; `fillPolygon` max 64 points; `drawArc` with equal angles
+  draws a full circle; FR955 launcher icon 40x40, CIQ 5.2.0; the SDK simulator is Linux x86_64 only, its
+  libraries exist in Ubuntu 24.04, so plan task 1 runs it in an amd64 container under Rosetta (OrbStack).
+- HA buttons recreated: `button.przedpokoj_dom_otworz`, `button.przedpokoj_dom_zamknij` (real buttons, not
+  locks; owner: no dummy test button, test on the real door). Dev builds: token etc. from a gitignored local
+  file filled by the owner; owner will rotate the token afterwards.
+
+- Toolchain works: Docker image `garmin-ha-door-ciq` (JDK 21 + lindell/connect-iq-sdk-manager-cli 0.8.4),
+  Connect IQ SDK 9.3.1, FR955 device files, developer key in `~/.config/garmin-ha-door/developer_key.der`
+  (outside the repo, keep it: store uploads are rejected if the key changes).
+- Spike result on the real FR955: **Wi-Fi path works** (`WiFi: HTTP 401 OK`, phone Bluetooth off), so the
+  TLS risk below did not materialise with our Caddy (ECDSA cert). Phone/Bluetooth path did not connect at all
+  in the same session (cause not known yet; HA Remote does work over the phone).
+
+## Goal
+
+A tiny Connect IQ watch app for the owner's Forerunner 955 that opens and locks the front door
+(Danalock) through Home Assistant, including without the phone (watch Wi-Fi).
+
+## UI (owner's spec)
+
+- One screen split in half: open padlock on top, closed padlock at the bottom, icons only, no text.
+- Tap "open": a bubble with a button pops up; the door opens only after tapping that button.
+- Tap "lock": locks right away.
+- Proposed (not yet confirmed): short vibration + check/cross with error code after the action;
+  the confirm bubble closes by itself after a few seconds.
+
+## Settings (owner's spec)
+
+- HA URL, long-lived token, entity for "open", entity for "lock" (button entities, `button.press`).
+- App settings in Garmin Connect only work for store apps -> ship as a private **beta** app in the
+  Connect IQ store (visible only to the owner's account; settings editable in Garmin Connect).
+  Sideloaded .prg has no phone settings.
+- Token: dedicated non-admin HA user `Garmin955` (HA has no per-entity permissions; token can be revoked alone).
+
+## Home Assistant side
+
+- The two template buttons were removed earlier; recreate `Otwórz`/`Zamknij` buttons on the Danalock device
+  before the real app is tested. Buttons call the raw lock `lock.danalock_ble_3976b77a46cc_lock` (no PIN).
+- Possible extra: condition on `context.user_id` in the button's press action (verified: template button
+  scripts get `context` of the presser in HA 2026.12.3).
+
+## Wi-Fi without the phone
+
+- Normal path: `Communications.makeWebRequest` goes over Bluetooth through Garmin Connect on the phone.
+- Wi-Fi path (same approach as house-of-abbey/GarminHomeAssistant v3, MIT): after confirmation call
+  `Communications.startSync2({:message => ...})` (fallback `startSync()`), the app's `getSyncDelegate()`
+  returns a `SyncDelegate` whose `onStartSync()` makes one POST, then `notifySyncProgress(100)` +
+  `notifySyncComplete(errorOrNull)`.
+- Risk: over Wi-Fi the watch does TLS itself. Fenix 7 / Epix 2 only offer legacy RSA key exchange suites
+  (Garmin forum bug). FR955 shares the Fenix 7 platform. Our Caddy serves an ECDSA cert and rejects RSA
+  key exchange (checked with `openssl s_client -cipher AES128-GCM-SHA256` -> handshake failure).
+  Spike 2026-12-26: Wi-Fi request to https://ha.example.com/api/ returned 401, i.e. TLS works on FR955.
+  If it ever fails with error 0, fallback idea: separate subdomain with RSA cert + RSA-kex ciphers only
+  for the watch (a security trade-off, needs a decision).
+
+## Toolchain
+
+- Build: `docker compose run --rm -T ciq monkeyc -f <dir>/monkey.jungle -d fr955 -y /keys/developer_key.der -o bin/<name>.prg -w`
+- Garmin login runs natively on macOS (the OAuth callback listens on localhost inside the process, which a
+  container cannot receive): `connect-iq-sdk-manager login` without GARMIN_USERNAME/PASSWORD set
+  (those force the password flow, which fails with 2FA). Token lands in `~/.Garmin/ConnectIQ/token.json`,
+  shared with the container by a bind mount.
+- Sideload: copy .prg to `GARMIN/APPS` with an MTP browser.
+- Simulator in Docker not tried yet (Linux simulator is x86_64; Mac is arm64).
+
+## Watch quirks observed
+
+- 2026-12-26: on the FR955 a tap on the top half also started the Wi-Fi sync, which the spike had bound
+  only to `onSelect` (START). So a screen tap seems to fire `onSelect` too, even when `onTap` returns true.
+  The sync then cancels the phone request. Real app: do not bind separate actions to `onSelect` and `onTap`.
+  (Spike rebuilt touch-only to confirm.)
+
+## Screen design (in progress)
+
+- 2026-12-26: owner wants each half drawn as an inner semicircle (inset from the bezel) with both ends of
+  the flat cut rounded. Mockups: `docs/mockups/halves.html` (inset 6 px, gap 8 px, corner radius 18 px,
+  MIP 64-colour palette). Icon candidates: Material Symbols Rounded lock/lock_open_right (Apache-2.0),
+  Phosphor lock-simple(-open) fill (MIT), Lucide lock/lock-open (ISC); SVG sources copied next to the mockup.
+- **Chosen colours (2026-12-26): G6** — open half `#550055` (plum), lock half `#005500` (bottle green),
+  white Lucide icons on both. Owner: "bosko".
+- Owner picked **C1 = Lucide outline icons** (ISC licence, keep the licence notice). Colour palettes
+  under discussion: `docs/mockups/colors.html` and, at the owner's request (purple + green),
+  `docs/mockups/purple-green.html` (generator `gen_colors.py [dir] [mix|purple-green]`).
+- Spike result: both paths work (phone and Wi-Fi each returned 401).
+- Confirmation bubble + result states mockups: `docs/mockups/confirm.html` (`gen_confirm.py`):
+  V1 round bubble in the centre with countdown ring, V2 pill with text, V3 full screen with ring on the
+  bezel; states: sending (phone path), done (check + vibration), error (cross + code). On the Wi-Fi path
+  the system sync screen replaces the "sending" state.
+- **Final bubble: V1b** (owner, 2026-12-26).
+- Owner picked **V1** (round bubble in the centre) "but make it nice": refined variants in
+  `docs/mockups/bubble.html` (`gen_bubble.py`): V1a halves stay + bright plum bubble + white ring,
+  V1b halves fade to outlines + plum bubble with white rim + lilac ring, V1c white disc + plum icon,
+  V1d outlines + white disc + white ring.
+- Proposal (not yet confirmed): try the phone first, fall back to Wi-Fi automatically when the phone is
+  not connected / BLE unavailable (-104).
+
+## Later
+
+- The sideloaded watch-app only shows up in the activities list, not in the controls/shortcut menu.
+  Look at app type (widget/glance) or a hotkey once the app works.

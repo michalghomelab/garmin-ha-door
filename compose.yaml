@@ -1,0 +1,17 @@
+services:
+  ciq:
+    build: .
+    image: garmin-ha-door-ciq
+    working_dir: /work
+    volumes:
+      - .:/work
+      # Garmin login token, SDKs and device files (never in the repo).
+      # Shared with the host so the login can run natively on macOS
+      # (the OAuth callback listens on localhost, unreachable in a container).
+      - ${HOME}/.Garmin:/root/.Garmin
+      - ciq-sdk:/root/.connect-iq-sdk-manager
+      # Developer signing key lives outside the repo
+      - ${HOME}/.config/garmin-ha-door:/keys
+
+volumes:
+  ciq-sdk:

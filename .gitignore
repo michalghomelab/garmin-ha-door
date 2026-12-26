@@ -1,0 +1,10 @@
+bin/
+*.prg
+*.prg.debug.xml
+*.iq
+*.der
+*.pem
+.env
+.DS_Store
+app/local/
+bin/test.log
