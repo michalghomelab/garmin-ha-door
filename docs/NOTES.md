@@ -235,13 +235,21 @@ A tiny Connect IQ watch app for the owner's Forerunner 955 that opens and locks 
   unreachable. But failed and successful lock presses on 12-27 took the same time in HA (4.1-6.1 s vs
   2.4-6.5 s), so request length is not the whole story.
 - Owner constraints: everything goes through HA, no new hardware (no extra ESP).
-- Change (stage 0, HA only, app unchanged): the two template buttons no longer call lock.unlock / lock.lock
-  themselves. They start `script.przedpokoj_dom_otworz_wykonaj` / `script.przedpokoj_dom_zamknij_wykonaj`
-  (mode single) with script.turn_on, so button.press returns at once. The answer still lists the button's
-  new state, so the app shows a check. Undo: set the buttons' press action back to lock.unlock / lock.lock
-  on `lock.danalock_ble_3976b77a46cc_lock`.
-- Trade-off: a check now means "HA accepted the command", not "the lock moved". A press while the script
-  runs still only logs "Already running" and still shows a check, as before.
+- Change (stage 0, HA only, app unchanged): the two template buttons have no press action any more, so
+  button.press returns at once. One automation, `automation.dom_przyciski_otworz_i_zamknij`, does the work:
+  two `button.pressed` triggers (ids `otworz` / `zamknij`), a choose on `condition: trigger`, lock.unlock /
+  lock.lock on `lock.danalock_ble_3976b77a46cc_lock`, mode single. The answer still lists the button's new
+  state, so the app shows a check. (First done with two worker scripts started by script.turn_on; the owner
+  asked for one object, so they were replaced the same evening.)
+- Checked in HA 2026.12.3 source (button/trigger.py, helpers/trigger/entity_trigger.py): `button.pressed`
+  accepts `button` entities and skips a change with no old state or from `unavailable`, so an HA restart or
+  a reload of the button helper cannot fire it (it would otherwise restore the last press and open the door).
+- Mode single, not queued: a queued open stuck behind an unreachable lock (about 40 s) would run late. A
+  press while the lock is moving is dropped with a warning, and the app still shows a check.
+- Undo: delete the automation and set the buttons' press actions back to lock.unlock / lock.lock on
+  `lock.danalock_ble_3976b77a46cc_lock`.
+- Trade-off: a check now means "HA accepted the command", not "the lock moved". The lock's logbook entry
+  names the automation (triggered by the button) instead of the Garmin955 user directly.
 - Owner declined the failure push and the door-contact relock safety net.
 - Measure: lock presses followed by a second press 20-45 s later (the Wi-Fi retry). Baseline 12-27: about
   4 of 11 lock presses (10:34-10:37, when the lock was unreachable, left out). If the pairs go away,
