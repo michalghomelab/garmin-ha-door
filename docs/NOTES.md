@@ -178,6 +178,20 @@ A tiny Connect IQ watch app for the owner's Forerunner 955 that opens and locks 
 - The simulator starts a glance-capable app in its glance; a click opens the main screen.
   `tools/sim-shot.sh` does that click itself.
 
+## Private beta (2026-12-27)
+
+- Uploaded `bin/garmin-ha-door.iq` as a beta. The store page says "App pending: only you will be able to
+  download and test the app". A beta app ID can never go public: a public release needs a new UUID in
+  `manifest.xml`.
+- The beta does not show up in the Connect IQ phone app (no search hit, not in "my apps"). Garmin forum
+  reports (CIQQA-3722, acknowledged, not fixed) give one route: open the app's `apps.garmin.com/...` link
+  on the phone so it opens in the Connect IQ store app, then install. Links on `apps-developer.garmin.com`
+  do not open the app.
+- Risk: a 2020 forum report, answered by Garmin with "working as intended", says Garmin Connect cannot show
+  settings for beta/pending apps; the Connect IQ app and Garmin Express could. Without settings the beta
+  is useless, so if they are missing the fallback is the sideloaded dev build with the token from
+  `app/local/`.
+
 ## Open
 
 - Touch only for now; with gloves in winter the physical buttons might be wanted (they deliberately do
