@@ -215,6 +215,8 @@ A tiny Connect IQ watch app for the owner's Forerunner 955 that opens and locks 
   response after 20 s" plus a 20 s disconnect timeout, so one press holds the script for about 40 s
   (Danalock RSSI -88...-99 dBm, signal 16 %). The watch gave up on the phone path sooner and retried over
   Wi-Fi; HA dropped that press with "Zamknij press: Already running" (template button script, mode single).
+- 11:10: second Bluetooth proxy (XIAO ESP32-C6) placed near the door; Danalock RSSI went from -88...-99 to
+  -66...-71 dBm right away.
 - App bug found: "Already running" is only a warning, so HA answers 200 and the changed-states list still
   holds the button's own new state. `Outcome.classify` treats any non-empty list as success, so the app can
   show a check for a press that did nothing.
