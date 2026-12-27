@@ -211,6 +211,13 @@ A tiny Connect IQ watch app for the owner's Forerunner 955 that opens and locks 
   error. HA answered in time, so the answer was lost or late between HA and the watch (phone relay).
 - The app did what it is built to do: phone timeout, then lock retried over Wi-Fi. Open is never
   retried after a timeout; logbook has one open in 24 h, never twice.
+- 10:34-10:36: HA itself could not reach the lock: every attempt ended with "Timeout waiting for connect
+  response after 20 s" plus a 20 s disconnect timeout, so one press holds the script for about 40 s
+  (Danalock RSSI -88...-99 dBm, signal 16 %). The watch gave up on the phone path sooner and retried over
+  Wi-Fi; HA dropped that press with "Zamknij press: Already running" (template button script, mode single).
+- App bug found: "Already running" is only a warning, so HA answers 200 and the changed-states list still
+  holds the button's own new state. `Outcome.classify` treats any non-empty list as success, so the app can
+  show a check for a press that did nothing.
 - Next: owner compares phone unlocked with Garmin Connect in the foreground against phone locked in a
   pocket. If that does not explain it, show the phone error code on the result screen after a fallback.
 
