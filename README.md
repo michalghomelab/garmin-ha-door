@@ -122,4 +122,8 @@ Garmin Connect.
   [house-of-abbey/GarminHomeAssistant](https://github.com/house-of-abbey/GarminHomeAssistant)
   (MIT): `Communications.startSync2` plus a `SyncDelegate` that makes the request.
 
+## License
+
+MIT, see `LICENSE`. The Lucide icons keep their own ISC license.
+
 [cli]: https://github.com/lindell/connect-iq-sdk-manager-cli
