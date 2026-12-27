@@ -192,6 +192,17 @@ A tiny Connect IQ watch app for the owner's Forerunner 955 that opens and locks 
   is useless, so if they are missing the fallback is the sideloaded dev build with the token from
   `app/local/`.
 
+## Public release (2026-12-27)
+
+- The beta installs and works on the watch (owner: "działa ekstra"). Owner decided to publish it.
+- New app ID `a9eb199e-8a52-45bb-a2d5-44b6bdebe5d7` for the public app; the beta keeps
+  `857f720a-89ba-442c-be8c-662104f0f269`. App IDs are not secret (they ship inside every `.prg`).
+- English became the base language, Polish moved to `app/resources-pol`, manifest lists `eng` and `pol`.
+  Owner's Polish watch still shows "Drzwi" and "Wysyłam przez Wi-Fi".
+- Devices: FR955 only, the only one tested.
+- Garmin review: up to 3 days per their page, forum reports of 1-2 weeks. After approval: install from the
+  store, enter settings again (different app), remove the beta from the watch.
+
 ## Open
 
 - Touch only for now; with gloves in winter the physical buttons might be wanted (they deliberately do

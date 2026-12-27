@@ -22,7 +22,7 @@ own Wi-Fi.
   when Home Assistant answers 200 with the list of changed states, which happens
   after the button's press action (here: the lock command) has finished.
 - The phone (Bluetooth, Garmin Connect) is used when connected. Otherwise the app
-  starts a Connect IQ "sync" (system screen `Wysyłam przez Wi-Fi`), the watch
+  starts a Connect IQ "sync" (system screen `Sending over Wi-Fi`), the watch
   brings up its own Wi-Fi and sends the same request; since the system restarts the app for that, the command and its
   result are handed over through the app's storage. If the phone path fails
   because Bluetooth is unavailable, the Wi-Fi path is tried once. After a timeout only the lock command is retried over
@@ -105,15 +105,25 @@ Copy `bin/garmin-ha-door-dev.prg` to `GARMIN/APPS` on the watch (MTP).
 them, and never run the dev build in the simulator (its taps would act on the
 real door).
 
-## Release as a private beta
+## Release
 
 ```sh
 docker compose run --rm -T ciq tools/build.sh iq        # bin/garmin-ha-door.iq
 ```
 
-Upload the `.iq` in the Connect IQ developer dashboard as a beta app. Beta apps
-are visible only to the developer's account and their settings can be edited in
-Garmin Connect.
+Upload the `.iq` in the Connect IQ developer dashboard. Store texts and images
+are in `docs/store/`.
+
+- Public app: settings are edited in Garmin Connect or the Connect IQ app.
+- Beta app: visible only to the developer's account. It does not show up in the
+  Connect IQ phone app; open its `apps.garmin.com` link on the phone to install
+  it. A beta keeps its app ID for good, so a public release needs a new `id` in
+  `app/manifest.xml`.
+
+## Languages
+
+English is the base language; Polish strings are in `app/resources-pol`. The
+watch picks the language from its own system setting.
 
 ## Credits
 

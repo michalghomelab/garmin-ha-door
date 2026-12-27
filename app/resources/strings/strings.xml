@@ -1,9 +1,10 @@
+<!-- Base (English) strings; Polish lives in resources-pol. -->
 <strings>
-  <string id="AppName" scope="glance">Drzwi</string>
-  <string id="SyncMessage">Wysyłam przez Wi-Fi</string>
-  <string id="SyncNothing">Brak polecenia</string>
-  <string id="SettingUrl">Adres Home Assistanta</string>
+  <string id="AppName" scope="glance">Door</string>
+  <string id="SyncMessage">Sending over Wi-Fi</string>
+  <string id="SyncNothing">No command</string>
+  <string id="SettingUrl">Home Assistant URL</string>
   <string id="SettingToken">Token</string>
-  <string id="SettingOpen">Przycisk: otwórz</string>
-  <string id="SettingLock">Przycisk: zamknij</string>
+  <string id="SettingOpen">Button: open</string>
+  <string id="SettingLock">Button: lock</string>
 </strings>
