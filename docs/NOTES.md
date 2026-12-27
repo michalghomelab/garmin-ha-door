@@ -203,6 +203,17 @@ A tiny Connect IQ watch app for the owner's Forerunner 955 that opens and locks 
 - Garmin review: up to 3 days per their page, forum reports of 1-2 weeks. After approval: install from the
   store, enter settings again (different app), remove the beta from the watch.
 
+## Phone path without an answer (2026-12-27, beta)
+
+- Owner: lock over the phone moves the lock, but the spinner keeps going and the command goes out again
+  over Wi-Fi. HA logbook: lock presses in pairs 26-30 s apart (09:53:36/09:54:06, 10:29:10/10:29:36);
+  each time the lock reported locked about 4 s after the first press and the integration logged no
+  error. HA answered in time, so the answer was lost or late between HA and the watch (phone relay).
+- The app did what it is built to do: phone timeout, then lock retried over Wi-Fi. Open is never
+  retried after a timeout; logbook has one open in 24 h, never twice.
+- Next: owner compares phone unlocked with Garmin Connect in the foreground against phone locked in a
+  pocket. If that does not explain it, show the phone error code on the result screen after a fallback.
+
 ## Open
 
 - Touch only for now; with gloves in winter the physical buttons might be wanted (they deliberately do
