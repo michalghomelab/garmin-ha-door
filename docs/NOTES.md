@@ -223,6 +223,33 @@ A tiny Connect IQ watch app for the owner's Forerunner 955 that opens and locks 
 - Next: owner compares phone unlocked with Garmin Connect in the foreground against phone locked in a
   pocket. If that does not explain it, show the phone error code on the result screen after a fallback.
 
+## Buttons answer at once (2026-12-27 evening)
+
+- 18:49: an open showed -2 (BLE_HOST_TIMEOUT, the watch's own timer ran out waiting for the phone). HA got
+  the open at 18:49:21.43 (lock unlocked at 25.96) and a second open from the same token at 26.31; the door
+  opened at 28.80. The app cannot send twice by itself, so it was a re-tap or a relay duplicate; not resolved.
+- Research (Garmin forums, SDK docs, Apple docs, HA source, adversarially checked): makeWebRequest always
+  goes through Garmin Connect on the phone, and there is no better phone path on iOS (companion apps also go
+  through Garmin Connect). iOS gives a Bluetooth-woken background app about 10 s. Our requests stayed open
+  for the whole lock move: 4-6 s, 10-14 s for the first command after a pause, about 40 s when the lock is
+  unreachable. But failed and successful lock presses on 12-27 took the same time in HA (4.1-6.1 s vs
+  2.4-6.5 s), so request length is not the whole story.
+- Owner constraints: everything goes through HA, no new hardware (no extra ESP).
+- Change (stage 0, HA only, app unchanged): the two template buttons no longer call lock.unlock / lock.lock
+  themselves. They start `script.przedpokoj_dom_otworz_wykonaj` / `script.przedpokoj_dom_zamknij_wykonaj`
+  (mode single) with script.turn_on, so button.press returns at once. The answer still lists the button's
+  new state, so the app shows a check. Undo: set the buttons' press action back to lock.unlock / lock.lock
+  on `lock.danalock_ble_3976b77a46cc_lock`.
+- Trade-off: a check now means "HA accepted the command", not "the lock moved". A press while the script
+  runs still only logs "Already running" and still shows a check, as before.
+- Owner declined the failure push and the door-contact relock safety net.
+- Measure: lock presses followed by a second press 20-45 s later (the Wi-Fi retry). Baseline 12-27: about
+  4 of 11 lock presses (10:34-10:37, when the lock was unreachable, left out). If the pairs go away,
+  long-held requests were the cause.
+- Kept for later (app 1.0.1, if still needed): a script endpoint that answers with a verdict at once (an id
+  per tap, a timestamp per send, at most one run per id, late copies rejected), so open can be retried
+  safely.
+
 ## Open
 
 - Touch only for now; with gloves in winter the physical buttons might be wanted (they deliberately do
