@@ -109,7 +109,8 @@ A tiny Connect IQ watch app for the owner's Forerunner 955 that opens and locks 
 - `dc.drawText` segfaulted it until the device fonts were downloaded:
   `connect-iq-sdk-manager device download -d fr955 --include-fonts` (fonts land in `~/.Garmin/ConnectIQ/Fonts`).
   Not a Rosetta problem.
-- Running several simulators at once in parallel crashes some of them; run them one after another.
+- ~~Running several simulators at once in parallel crashes some of them~~ (fixed 2026-12-29: each gets its own
+  settings copy, see 1.1.0).
 - What was checked anyway (throwaway builds where `onSelect` replays scripted taps and the stub io answers
   without network; never committed): main screen matches the mockup pixel for pixel, bubble V1b with the
   ring starting at 12 o'clock, spinner turning, check after success, cross + code after an error (both halves).
@@ -258,8 +259,33 @@ A tiny Connect IQ watch app for the owner's Forerunner 955 that opens and locks 
   per tap, a timestamp per send, at most one run per id, late copies rejected), so open can be retried
   safely.
 
+## 1.1.0: round watches and "no answer" (2026-12-29)
+
+- Garmin approved 1.0.0 (owner, 2026-12-29).
+- Stage 0 measure, 12-27 20:40 to 12-29 09:30: 8 lock presses, no second press 20-45 s later (baseline about
+  4 of 11), 3 opens, none doubled. One lock pair 10.6 s apart (12-29 09:25:53/09:26:04), cause not known. So
+  the script endpoint with ids stays shelved, and so does showing the phone error after a fallback.
+- Dropped: "success only when the lock's state is in the answer". Since stage 0 the answer lists only the button.
+- New result state: a question mark when no answer came back (-2, -3, -300, -1004, t/o), because the door may
+  have moved. The old `?` label (200 with nothing changed) became `cfg`, so the sign has one meaning.
+- Watches: every device in SDK 9.3.1 that is round, has touch, a glance and `startSync2`: 64, minus Bounce 2
+  (its device files cannot be downloaded) = 63. Left out: 50 round ones without touch (need button controls), 15
+  older touch ones without a glance.
+- Watches without Wi-Fi/LTE: `connectionInfo` has no `:wifi`/`:lte` key (simulator: FR165 no, FR955 yes). The app
+  then shows `-104` at once instead of starting a sync that cannot work. **To check on the owner's FR955 before
+  the store upload: with the phone's Bluetooth off the command must still go over Wi-Fi.**
+- FR955 looks the same: main screen and glance are pixel-identical to 1.0.0, old icons byte-identical.
+- AMOLED icons: transparency is drawn as on/off only (jagged edges), so icons stay opaque; the default reduced
+  palette made their background a visible square, fixed with `automaticPalette="false"`
+  plus green `#005900` instead of `#005500` on AMOLED (bitmap and fill both come out as 89; `#005500` gave 80 vs 85).
+- monkeyc in the emulated sim container took minutes with all 63 device folders present, 3 s in the native ciq one:
+  `tools/test.sh` no longer compiles.
+- "Several simulators at once crash" was at least partly the shared `simulator.ini`: with a private copy each
+  (`tools/sim-env.sh`) four ran in parallel without a failure.
+
 ## Open
 
+- 1.1.0 is not uploaded yet: owner tests it on the watch first (Wi-Fi without the phone, see above).
 - Touch only for now; with gloves in winter the physical buttons might be wanted (they deliberately do
   nothing today, because a screen tap is offered to `onSelect` first on the FR955).
 - The spike (`spike/`, removed 2026-12-26, in git history) proved the phone and Wi-Fi paths; its findings

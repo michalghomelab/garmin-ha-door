@@ -1,20 +1,19 @@
 #!/bin/bash
-# Unit tests in the Connect IQ simulator, inside the sim container:
+# Unit tests in the Connect IQ simulator. Build first, in the native ciq
+# container (the compiler takes minutes under Rosetta), then run in the sim one:
+#   docker compose run --rm -T ciq tools/build.sh test
 #   docker compose run --rm -T sim tools/test.sh
 # Exit 0 only when every test passed. Full output: bin/test.log
 set -u
 cd "$(dirname "$0")/.."
-SDK_BIN=$(ls -d /root/.Garmin/ConnectIQ/Sdks/connectiq-sdk-lin-*/bin | sort | tail -1)
-export PATH="$SDK_BIN:$PATH"
-# Rosetta cannot reserve JavaScriptCore's huge "Gigacage" (simulator crash otherwise).
-export GIGACAGE_ENABLED=no
-mkdir -p bin
 rm -f bin/test.log
-monkeyc -f app/test.jungle -d fr955 -t -w -y /keys/developer_key.der -o bin/test.prg || exit 1
+[ -f bin/test.prg ] || { echo "bin/test.prg missing: run tools/build.sh test first" >&2; exit 1; }
+if [ -n "$(find app -newer bin/test.prg -type f -not -path 'app/local/*' | head -1)" ]; then
+  echo "bin/test.prg is older than the sources: run tools/build.sh test first" >&2
+  exit 1
+fi
 
-Xvfb :99 -screen 0 1280x1024x24 >/dev/null 2>&1 &
-export DISPLAY=:99
-simulator >bin/simulator.log 2>&1 &
+. tools/sim-env.sh
 
 # monkeydo fails until the simulator listens; retry for up to 60 s.
 for _ in $(seq 1 60); do

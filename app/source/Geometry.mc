@@ -1,9 +1,11 @@
 import Toybox.Lang;
 import Toybox.Math;
 
-// Screen geometry for the FR955 (260x260), ported from docs/mockups/gen_confirm.py.
+// Screen geometry, ported from docs/mockups/gen_confirm.py. All sizes are
+// designed on the FR955's 260x260 screen; px() scales them to the round screen
+// set with fit().
 module Geometry {
-    const C = 130;          // screen centre
+    const BASE = 260;       // the design's screen size
     const INSET = 6;        // halves inset from the bezel
     const GAP = 8;          // gap between the halves
     const FILLET = 18;      // radius rounding both ends of each flat cut
@@ -17,8 +19,27 @@ module Geometry {
     const FILLET_STEPS = 6;
     const ARC_STEPS = 44;   // 7 + 44 + 6 = 57 points, fillPolygon allows 64
 
+    var _size as Number = BASE;
     var _top as Array<[Number, Number]>? = null;
     var _bottom as Array<[Number, Number]>? = null;
+
+    // Sets the screen size (width = height); called once at start-up.
+    function fit(size as Number) as Void {
+        if (size != _size) {
+            _size = size;
+            _top = null;
+            _bottom = null;
+        }
+    }
+
+    // A design length (>= 0) in pixels of this screen.
+    function px(v as Number) as Number {
+        return (v * _size + BASE / 2) / BASE;
+    }
+
+    function centre() as Number {
+        return _size / 2;
+    }
 
     // Outline of the top or bottom half as integer points (polygon closes by
     // itself along the flat cut). Computed once and cached.
@@ -27,7 +48,7 @@ module Geometry {
             _top = buildTop();
             var b = [] as Array<[Number, Number]>;
             for (var i = 0; i < _top.size(); i++) {
-                b.add([_top[i][0], 2 * C - _top[i][1]] as [Number, Number]);
+                b.add([_top[i][0], _size - _top[i][1]] as [Number, Number]);
             }
             _bottom = b;
         }
@@ -37,20 +58,21 @@ module Geometry {
     // Screen coordinates, y grows downwards: a point at angle t on a circle is
     // (cx + r cos t, cy + r sin t), so t = -90 deg is 12 o'clock.
     function buildTop() as Array<[Number, Number]> {
-        var r = (C - INSET).toFloat();
-        var h = GAP / 2.0;
-        var rc = FILLET.toFloat();
+        var c = centre();
+        var r = (c - px(INSET)).toFloat();
+        var h = px(GAP) / 2.0;
+        var rc = px(FILLET).toFloat();
         var dx = Math.sqrt((r - rc) * (r - rc) - (h + rc) * (h + rc));
-        var fcy = C - (h + rc);
+        var fcy = c - (h + rc);
         // Direction from the centre to the right fillet centre (slightly above 3 o'clock).
-        var phi = Math.atan2(fcy - C, dx);
+        var phi = Math.atan2(fcy - c, dx);
         var pts = [] as Array<[Number, Number]>;
         // Right fillet: from its touch point on the flat cut (t = 90 deg) to the bezel arc (t = phi).
-        addArc(pts, C + dx, fcy, rc, Math.PI / 2, phi, FILLET_STEPS, true);
+        addArc(pts, c + dx, fcy, rc, Math.PI / 2, phi, FILLET_STEPS, true);
         // Bezel arc over the top, to the left fillet's touch point.
-        addArc(pts, C, C, r, phi, -Math.PI - phi, ARC_STEPS, false);
+        addArc(pts, c, c, r, phi, -Math.PI - phi, ARC_STEPS, false);
         // Left fillet: back down to the flat cut.
-        addArc(pts, C - dx, fcy, rc, -Math.PI - phi, -1.5 * Math.PI, FILLET_STEPS, false);
+        addArc(pts, c - dx, fcy, rc, -Math.PI - phi, -1.5 * Math.PI, FILLET_STEPS, false);
         return pts;
     }
 
@@ -67,10 +89,10 @@ module Geometry {
 
     // Which half a tap hit; the gap between the halves hits nothing.
     function zoneAt(x as Number, y as Number) as Symbol {
-        if (y < C - GAP / 2) {
+        if (y < centre() - px(GAP) / 2) {
             return :open;
         }
-        if (y > C + GAP / 2) {
+        if (y > centre() + px(GAP) / 2) {
             return :lock;
         }
         return :none;
@@ -78,9 +100,9 @@ module Geometry {
 
     // Tap on the confirmation disc (rim included).
     function inDisc(x as Number, y as Number) as Boolean {
-        var dx = x - C;
-        var dy = y - C;
-        var r = DISC_R + RIM;
+        var dx = x - centre();
+        var dy = y - centre();
+        var r = px(DISC_R) + px(RIM);
         return dx * dx + dy * dy <= r * r;
     }
 

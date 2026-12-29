@@ -8,6 +8,8 @@
   <bitmap id="CheckLock" filename="check_green.png" dithering="none"/>
   <bitmap id="CrossOpen" filename="x_plum.png" dithering="none"/>
   <bitmap id="CrossLock" filename="x_green.png" dithering="none"/>
+  <bitmap id="UnsureOpen" filename="question_plum.png" dithering="none"/>
+  <bitmap id="UnsureLock" filename="question_green.png" dithering="none"/>
   <bitmap id="GlanceOpen" filename="glance_open.png" dithering="none" scope="glance"/>
   <bitmap id="GlanceLock" filename="glance_lock.png" dithering="none" scope="glance"/>
 </drawables>

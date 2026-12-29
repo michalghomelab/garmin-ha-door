@@ -1,12 +1,26 @@
 # garmin-ha-door
 
-A tiny Connect IQ watch app for the Garmin Forerunner 955 that opens and locks the
-front door through Home Assistant, over the phone or, without it, over the watch's
-own Wi-Fi.
+A tiny Connect IQ watch app for round Garmin touchscreen watches that opens and
+locks the front door through Home Assistant, over the phone or, without it, over the
+watch's own Wi-Fi.
 
-| Glance | Main screen | Confirm opening | Sending | Done | Error |
-|---|---|---|---|---|---|
-| ![](docs/screenshots/glance.png) | ![](docs/screenshots/main.png) | ![](docs/screenshots/confirm.png) | ![](docs/screenshots/sending.png) | ![](docs/screenshots/done.png) | ![](docs/screenshots/error.png) |
+| Glance | Main screen | Confirm opening | Sending | Done | Error | No answer |
+|---|---|---|---|---|---|---|
+| ![](docs/screenshots/glance.png) | ![](docs/screenshots/main.png) | ![](docs/screenshots/confirm.png) | ![](docs/screenshots/sending.png) | ![](docs/screenshots/done.png) | ![](docs/screenshots/error.png) | ![](docs/screenshots/unsure.png) |
+
+## Supported watches
+
+The 63 round watches with a touchscreen, glances and Connect IQ sync (listed in
+`app/manifest.xml`), among them the fēnix 7, 8 and 9, epix (Gen 2), Forerunner 165,
+265, 570, 955, 965 and 970, Venu 2, 3 and 4, and vívoactive 5 and 6.
+
+Only the Forerunner 955 is tested on a real watch. The other screen sizes
+(240-466 px) are checked in the simulator, one watch per size. Watches without
+Wi-Fi or LTE work over the phone only.
+
+Not supported: round watches without a touchscreen (e.g. fēnix 6, Forerunner 245 and
+255), because the app has no button controls, and older touch models without glances
+(e.g. the first Venu, vívoactive 4).
 
 ## How it works
 
@@ -26,12 +40,14 @@ own Wi-Fi.
   brings up its own Wi-Fi and sends the same request; since the system restarts the app for that, the command and its
   result are handed over through the app's storage. If the phone path fails
   because Bluetooth is unavailable, the Wi-Fi path is tried once. After a timeout only the lock command is retried over
-  Wi-Fi; opening is never sent twice.
+  Wi-Fi; opening is never sent twice. A watch without Wi-Fi shows the error at once.
 - Result: a check and a short vibration, or a cross with a code: an HTTP status
   (e.g. `401`), a Connect IQ error (e.g. `-104` no phone connection, `-1003` sync
-  cancelled), `cfg` (settings missing, or the URL is not `https://`), `?` (HA
-  answered 200 but nothing changed, e.g. a wrong entity id) or `t/o` (no answer
-  within 60 s per attempt; the Wi-Fi fallback gets its own 60 s). A `500` means
+  cancelled) or `cfg` (settings missing, the URL is not `https://`, or HA answered
+  200 but nothing changed, e.g. a wrong entity id).
+- A question mark instead of the cross means that no answer came back (`-2`, `-3`,
+  `-300`, `-1004`, or `t/o`: nothing within 60 s per attempt; the Wi-Fi fallback gets
+  its own 60 s). The command may have reached the door: check it. A `500` means
   Home Assistant ran the button and the lock command failed; with the Danalock
   this happens when the lock does not confirm within its integration's 10 s
   (it may still finish moving).
@@ -73,21 +89,32 @@ localhost, which a container cannot receive), without `GARMIN_USERNAME` or
 ```sh
 connect-iq-sdk-manager login
 docker compose run --rm ciq connect-iq-sdk-manager sdk set 9.3.1
-docker compose run --rm ciq connect-iq-sdk-manager device download -d fr955 --include-fonts
+docker compose run --rm ciq connect-iq-sdk-manager device download -m app/manifest.xml
+docker compose run --rm ciq connect-iq-sdk-manager device download --include-fonts \
+  -d fr955,fenix7s,fenix7x,fr265s,fr165,epix2,fr965,fenix9pro51mm   # one per screen size
 ```
 
 Everyday commands:
 
 ```sh
 docker compose run --rm -T ciq tools/build.sh release   # bin/garmin-ha-door.prg (empty settings)
-docker compose run --rm -T sim tools/test.sh            # unit tests in the simulator
+docker compose run --rm -T ciq tools/build.sh test && \
+  docker compose run --rm -T sim tools/test.sh          # unit tests in the simulator
 docker compose run --rm -T sim tools/sim-shot.sh bin/garmin-ha-door.prg bin/main.png
-docker compose run --rm -T ciq tools/icons.sh           # re-render icons from assets/icons
+docker compose run --rm -T ciq tools/icons.sh           # re-render icons for all screen sizes
+
+# another watch: build for it, then pass it to the screenshot script
+docker compose run --rm -T ciq tools/build.sh release fr965
+docker compose run --rm -T -e DEVICE=fr965 sim tools/sim-shot.sh bin/garmin-ha-door-fr965.prg bin/fr965.png
 ```
+
+The layout is designed on 260x260 and scaled by `Geometry.px()`; icons are rendered
+per screen size into `app/resources-round-*`. Compile in the `ciq` container only: the
+compiler takes minutes in the emulated `sim` one.
 
 The simulator needs the device fonts (`--include-fonts`, or any text drawing crashes
 it). Clicks on the watch screen reach the app (top half `130,60`, bottom `130,200`
-for `sim-shot.sh`); see `docs/NOTES.md`, "Simulator limits".
+for `sim-shot.sh`, on every screen size); see `docs/NOTES.md`, "Simulator limits".
 
 ### Dev build on the watch
 

@@ -36,6 +36,13 @@ class RealIo {
         return System.getDeviceSettings().phoneConnected;
     }
 
+    // Can the watch reach the network without the phone? Models without Wi-Fi
+    // or LTE do not list it at all.
+    function hasWifi() as Boolean {
+        var info = System.getDeviceSettings().connectionInfo;
+        return info.hasKey(:wifi) || info.hasKey(:lte);
+    }
+
     function readSettings() as Dictionary {
         return Settings.read();
     }

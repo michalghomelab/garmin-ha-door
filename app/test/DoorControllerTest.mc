@@ -370,3 +370,87 @@ function ctlWatchdogDropsWifiCommand(l as Logger) as Boolean {
     T.same(1, io.wifiCancels);
     return true;
 }
+
+// --- no answer / watches without Wi-Fi ---
+
+(:test)
+function ctlOpenTimeoutIsUnsure(l as Logger) as Boolean {
+    var io = new FakeIo();
+    var c = new DoorController(io);
+    ctlTop(c);
+    io.t += 500;
+    ctlCentre(c);
+    c.onDone(io.lastSeq, -2, null);
+    T.same(false, c.resultOk());
+    T.same(true, c.resultUnsure());
+    T.same(0, io.vibrations);
+    return true;
+}
+
+(:test)
+function ctlWatchdogIsUnsure(l as Logger) as Boolean {
+    var io = new FakeIo();
+    var c = new DoorController(io);
+    ctlTop(c);
+    io.t += 500;
+    ctlCentre(c);
+    io.t += 60000;
+    c.onTick();
+    T.same("t/o", c.resultLabel());
+    T.same(true, c.resultUnsure());
+    return true;
+}
+
+(:test)
+function ctlWifiTimeoutIsUnsure(l as Logger) as Boolean {
+    var io = new FakeIo();
+    io.phone = false;
+    var c = new DoorController(io);
+    ctlBottom(c);
+    io.plantWifiResult(false, "-300");
+    c.onTick();
+    T.same(true, c.resultUnsure());
+    return true;
+}
+
+(:test)
+function ctlAnsweredIsNotUnsure(l as Logger) as Boolean {
+    var io = new FakeIo();
+    var c = new DoorController(io);
+    ctlBottom(c);
+    c.onDone(io.lastSeq, 401, null);
+    T.same(false, c.resultUnsure());
+    ctlBottom(c);
+    c.onDone(io.lastSeq, 200, [{}]);
+    T.same(true, c.resultOk());
+    T.same(false, c.resultUnsure());
+    return true;
+}
+
+(:test)
+function ctlNoPhoneNoWifiFailsAtOnce(l as Logger) as Boolean {
+    var io = new FakeIo();
+    io.phone = false;
+    io.wifi = false;
+    var c = new DoorController(io);
+    ctlBottom(c);
+    T.same(:result, c.state());
+    T.same(false, c.resultOk());
+    T.same(false, c.resultUnsure());
+    T.same("-104", c.resultLabel());
+    T.same(0, io.phoneSends + io.wifiStarts);
+    return true;
+}
+
+(:test)
+function ctlPhoneFailureNoWifiShowsCode(l as Logger) as Boolean {
+    var io = new FakeIo();
+    io.wifi = false;
+    var c = new DoorController(io);
+    ctlBottom(c);
+    c.onDone(io.lastSeq, -104, null);
+    T.same(:result, c.state());
+    T.same("-104", c.resultLabel());
+    T.same(0, io.wifiStarts);
+    return true;
+}

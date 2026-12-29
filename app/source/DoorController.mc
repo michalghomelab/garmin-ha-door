@@ -1,8 +1,10 @@
+import Toybox.Communications;
 import Toybox.Lang;
 
 // The app's state machine. It reaches the outside world only through `io`
 // (RealIo on the watch, FakeIo in tests):
-//   now() as Number, phoneConnected() as Boolean, readSettings() as Dictionary,
+//   now() as Number, phoneConnected() as Boolean, hasWifi() as Boolean,
+//   readSettings() as Dictionary,
 //   sendPhone(action, cfg, seq, done)  done.invoke(seq, code, data) = onDone
 //   startWifi(action, seq), cancelWifi(), takeWifiResult() as Dictionary?
 //     (result: {"action" => "open"|"lock", "seq", "ok", "label"})
@@ -36,6 +38,8 @@ class DoorController {
     function path() as Symbol? { return _path; }
     function resultOk() as Boolean { return _ok; }
     function resultLabel() as String { return _label; }
+    // Failed without an answer: the command may still have reached the door.
+    function resultUnsure() as Boolean { return !_ok && Outcome.unanswered(_label); }
     function needsTimer() as Boolean { return _state != :idle; }
 
     // Remaining part of the bubble's countdown, 1.0 → 0.0.
@@ -96,7 +100,7 @@ class DoorController {
             if (_path == :wifi) {
                 _io.cancelWifi();      // a sync that starts later must not send it
             }
-            showResult(false, "t/o");
+            showResult(false, Outcome.NO_ANSWER);
         }
     }
 
@@ -108,7 +112,7 @@ class DoorController {
         var r = Outcome.classify(code, data);
         if (r[:ok] as Boolean) {
             finish(true, "");
-        } else if (Outcome.afterPhoneFailure(_action as Symbol, code) == :wifi) {
+        } else if (Outcome.afterPhoneFailure(_action as Symbol, code, _io.hasWifi()) == :wifi) {
             _path = :wifi;
             _seq++;
             _since = _io.now();
@@ -145,8 +149,13 @@ class DoorController {
             showResult(false, err);
             return;
         }
+        var path = Outcome.firstPath(_io.phoneConnected(), _io.hasWifi());
+        if (path == :none) {
+            showResult(false, Communications.BLE_CONNECTION_UNAVAILABLE.toString());
+            return;
+        }
         _seq++;
-        _path = Outcome.firstPath(_io.phoneConnected());
+        _path = path;
         enter(:sending);
         if (_path == :phone) {
             _io.sendPhone(action, cfg, _seq, method(:onDone));

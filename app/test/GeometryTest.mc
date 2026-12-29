@@ -87,3 +87,61 @@ function geoRing(l as Logger) as Boolean {
     T.same(null, Geometry.ringArc(0.0));
     return true;
 }
+
+// Every round screen size in the manifest; 260 (FR955) last, so the size the
+// other tests rely on is back at the end.
+const GEO_SIZES = [240, 280, 360, 390, 416, 454, 466, 260];
+
+(:test)
+function geoScaledHalvesFitTheScreen(l as Logger) as Boolean {
+    for (var s = 0; s < GEO_SIZES.size(); s++) {
+        var size = GEO_SIZES[s];
+        Geometry.fit(size);
+        var c = size / 2;
+        var r = c - Geometry.px(Geometry.INSET);
+        var top = Geometry.halfPolygon(true);
+        var bottom = Geometry.halfPolygon(false);
+        Test.assertMessage(top.size() <= 64, size + ": too many points");
+        var minY = size;
+        for (var i = 0; i < top.size(); i++) {
+            var dx = top[i][0] - c;
+            var dy = top[i][1] - c;
+            Test.assertMessage(dx * dx + dy * dy <= (r + 1) * (r + 1), size + ": outside the inset " + top[i]);
+            Test.assertMessage(dy < 0, size + ": top half below the centre " + top[i]);
+            T.same([top[i][0], size - top[i][1]], bottom[i]);
+            if (top[i][1] < minY) {
+                minY = top[i][1];
+            }
+        }
+        T.same(Geometry.px(Geometry.INSET), minY);
+    }
+    return true;
+}
+
+(:test)
+function geoScaledZonesAndDisc(l as Logger) as Boolean {
+    for (var s = 0; s < GEO_SIZES.size(); s++) {
+        var size = GEO_SIZES[s];
+        Geometry.fit(size);
+        var c = size / 2;
+        var disc = Geometry.px(Geometry.DISC_R) + Geometry.px(Geometry.RIM);
+        T.same(:open, Geometry.zoneAt(c, size / 4));
+        T.same(:none, Geometry.zoneAt(c, c));
+        T.same(:lock, Geometry.zoneAt(c, size * 3 / 4));
+        T.same(true, Geometry.inDisc(c, c - disc));
+        T.same(false, Geometry.inDisc(c, c - disc - 1));
+    }
+    return true;
+}
+
+(:test)
+function geoPxScalesFromTheFr955(l as Logger) as Boolean {
+    T.same(64, Geometry.px(64));
+    Geometry.fit(454);
+    T.same(112, Geometry.px(64));      // 111.75
+    Geometry.fit(240);
+    T.same(59, Geometry.px(64));       // 59.08
+    Geometry.fit(260);
+    T.same(64, Geometry.px(64));
+    return true;
+}

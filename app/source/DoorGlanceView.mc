@@ -7,9 +7,6 @@ import Toybox.WatchUi;
 // it loads only (:glance) code: no network, no controller.
 (:glance)
 class DoorGlanceView extends WatchUi.GlanceView {
-    const DISC = 34;
-    const GAP = 6;
-
     private var _name as String = "";
     private var _open as WatchUi.BitmapResource? = null;
     private var _lock as WatchUi.BitmapResource? = null;
@@ -25,15 +22,18 @@ class DoorGlanceView extends WatchUi.GlanceView {
     }
 
     function onUpdate(dc as Graphics.Dc) as Void {
+        var open = _open as WatchUi.BitmapResource;
+        var disc = open.getWidth();    // drawn for this screen size, like the gap
+        var gap = disc * 6 / 34;
         var h = dc.getHeight();
         var font = (Graphics has :FONT_GLANCE) ? Graphics.FONT_GLANCE : Graphics.FONT_SMALL;
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
         dc.drawText(0, h / 2, font, _name, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
         // Right after the name: the far right of the glance area lies under the
         // round bezel when the glance is not in the middle of the screen.
-        var x = dc.getTextWidthInPixels(_name, font) + 2 * GAP;
-        var y = (h - DISC) / 2;
-        dc.drawBitmap(x, y, _open as WatchUi.BitmapResource);
-        dc.drawBitmap(x + DISC + GAP, y, _lock as WatchUi.BitmapResource);
+        var x = dc.getTextWidthInPixels(_name, font) + 2 * gap;
+        var y = (h - disc) / 2;
+        dc.drawBitmap(x, y, open);
+        dc.drawBitmap(x + disc + gap, y, _lock as WatchUi.BitmapResource);
     }
 }

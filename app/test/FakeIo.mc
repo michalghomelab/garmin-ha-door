@@ -6,6 +6,7 @@ import Toybox.Lang;
 class FakeIo {
     var t as Number = 1000;
     var phone as Boolean = true;
+    var wifi as Boolean = true;
     var cfg as Dictionary = {};
     var phoneSends as Number = 0;
     var wifiStarts as Number = 0;
@@ -22,6 +23,7 @@ class FakeIo {
 
     function now() as Number { return t; }
     function phoneConnected() as Boolean { return phone; }
+    function hasWifi() as Boolean { return wifi; }
     function readSettings() as Dictionary { return cfg; }
 
     function sendPhone(action as Symbol, settings as Dictionary, seq as Number, done as Method) as Void {
