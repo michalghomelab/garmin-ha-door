@@ -2,6 +2,7 @@
   <string id="AppName" scope="glance">Drzwi</string>
   <string id="SyncMessage">Wysyłam przez Wi-Fi</string>
   <string id="SyncNothing">Brak polecenia</string>
+  <string id="NoPhone">Brak telefonu</string>
   <string id="SettingUrl">Adres Home Assistanta</string>
   <string id="SettingToken">Token</string>
   <string id="SettingOpen">Przycisk: otwórz</string>

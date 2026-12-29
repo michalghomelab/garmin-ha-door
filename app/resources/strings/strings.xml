@@ -3,6 +3,7 @@
   <string id="AppName" scope="glance">Door</string>
   <string id="SyncMessage">Sending over Wi-Fi</string>
   <string id="SyncNothing">No command</string>
+  <string id="NoPhone">No phone</string>
   <string id="SettingUrl">Home Assistant URL</string>
   <string id="SettingToken">Token</string>
   <string id="SettingOpen">Button: open</string>

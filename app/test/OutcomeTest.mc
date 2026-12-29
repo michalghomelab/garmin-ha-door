@@ -54,3 +54,13 @@ function outUnanswered(l as Logger) as Boolean {
     }
     return true;
 }
+
+// Shown as words instead of the code: the phone is away and there is no Wi-Fi.
+(:test)
+function outNoPhone(l as Logger) as Boolean {
+    T.same(true, Outcome.noPhone("-104"));
+    T.same(false, Outcome.noPhone("-2"));
+    T.same(false, Outcome.noPhone("cfg"));
+    T.same(false, Outcome.noPhone(""));
+    return true;
+}

@@ -18,6 +18,7 @@ class DoorView extends WatchUi.View {
     const TICK_MS = 100;
 
     private var _c as DoorController;
+    private var _noPhone as String = "";
     private var _green as Number = GREEN_MIP;
     private var _timer as Timer.Timer? = null;
     private var _bmp as Dictionary<Symbol, WatchUi.BitmapResource> = {};
@@ -29,6 +30,7 @@ class DoorView extends WatchUi.View {
 
     function onLayout(dc as Graphics.Dc) as Void {
         _green = dc.getWidth() < AMOLED_FROM ? GREEN_MIP : GREEN_AMOLED;
+        _noPhone = WatchUi.loadResource(Rez.Strings.NoPhone) as String;
         _bmp = {
             :open => WatchUi.loadResource(Rez.Drawables.OpenIcon) as WatchUi.BitmapResource,
             :lock => WatchUi.loadResource(Rez.Drawables.LockIcon) as WatchUi.BitmapResource,
@@ -90,7 +92,8 @@ class DoorView extends WatchUi.View {
             var ly = top ? c - Geometry.px(30) : c + Geometry.px(82);
             drawCentred(dc, _bmp[icon], c, iy);
             dc.setColor(WHITE, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(c, ly, Graphics.FONT_TINY, _c.resultLabel(),
+            var label = _c.resultLabel();
+            dc.drawText(c, ly, Graphics.FONT_TINY, Outcome.noPhone(label) ? _noPhone : label,
                 Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         } else {
             drawCentred(dc, _bmp[top ? :open : :lock], c, cy);

@@ -272,7 +272,8 @@ A tiny Connect IQ watch app for the owner's Forerunner 955 that opens and locks 
   (its device files cannot be downloaded) = 63. Left out: 50 round ones without touch (need button controls), 15
   older touch ones without a glance.
 - Watches without Wi-Fi/LTE: `connectionInfo` has no `:wifi`/`:lte` key (simulator: FR165 no, FR955 yes). The app
-  then shows `-104` at once instead of starting a sync that cannot work. **To check on the owner's FR955 before
+  then shows "No phone" / "Brak telefonu" (owner: words, not `-104`) at once instead of starting a sync that
+  cannot work. **To check on the owner's FR955 before
   the store upload: with the phone's Bluetooth off the command must still go over Wi-Fi.**
 - FR955 looks the same: main screen and glance are pixel-identical to 1.0.0, old icons byte-identical.
 - AMOLED icons: transparency is drawn as on/off only (jagged edges), so icons stay opaque; the default reduced

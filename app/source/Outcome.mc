@@ -26,6 +26,11 @@ module Outcome {
             || label.equals(NO_ANSWER);
     }
 
+    // The phone is away and Wi-Fi could not step in; the view says so in words.
+    function noPhone(label as String) as Boolean {
+        return label.equals(Communications.BLE_CONNECTION_UNAVAILABLE.toString());
+    }
+
     function isTimeout(code as Number?) as Boolean {
         return code == Communications.BLE_HOST_TIMEOUT
             || code == Communications.BLE_SERVER_TIMEOUT

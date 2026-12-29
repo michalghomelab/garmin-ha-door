@@ -40,10 +40,10 @@ Not supported: round watches without a touchscreen (e.g. fēnix 6, Forerunner 24
   brings up its own Wi-Fi and sends the same request; since the system restarts the app for that, the command and its
   result are handed over through the app's storage. If the phone path fails
   because Bluetooth is unavailable, the Wi-Fi path is tried once. After a timeout only the lock command is retried over
-  Wi-Fi; opening is never sent twice. A watch without Wi-Fi shows the error at once.
+  Wi-Fi; opening is never sent twice. A watch without Wi-Fi shows `No phone` at once.
 - Result: a check and a short vibration, or a cross with a code: an HTTP status
-  (e.g. `401`), a Connect IQ error (e.g. `-104` no phone connection, `-1003` sync
-  cancelled) or `cfg` (settings missing, the URL is not `https://`, or HA answered
+  (e.g. `401`), a Connect IQ error (e.g. `-1003` sync cancelled), `No phone` (the
+  phone is not connected and there is no Wi-Fi to use instead) or `cfg` (settings missing, the URL is not `https://`, or HA answered
   200 but nothing changed, e.g. a wrong entity id).
 - A question mark instead of the cross means that no answer came back (`-2`, `-3`,
   `-300`, `-1004`, or `t/o`: nothing within 60 s per attempt; the Wi-Fi fallback gets
